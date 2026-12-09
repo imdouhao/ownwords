@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { LookupOptions } from '@shared/api'
 import { EntrySchema, type Entry, type HistoryItem, type Profile, type Settings } from '@shared/types'
 import { mockLookup } from '../mock'
-import { createProvider } from '../providers'
+import { createProvider, type ExplanationProvider } from '../providers'
 import { openSecret } from '../secrets'
 import * as store from '../store'
 import { parseEntry, parseExamples } from './parse'
@@ -53,6 +53,21 @@ async function providerFor(settings: Settings) {
   return createProvider(settings, apiKey)
 }
 
+async function generateExamples(
+  input: string,
+  entry: Entry,
+  profile: Profile,
+  provider: ExplanationProvider,
+  avoidExamples: string[]
+): Promise<Entry['examples']> {
+  const messages = buildExampleMessages(input, entry, profile, avoidExamples)
+  const completion = { temperature: 0.85 }
+  const raw = await provider.complete(messages, completion)
+  return parseExamples(raw, avoidExamples, (problems) =>
+    provider.complete(buildExampleRepairMessages(messages, raw, problems), completion)
+  )
+}
+
 export async function runLookup(rawInput: string, options: LookupOptions = {}): Promise<Entry> {
   const input = String(rawInput ?? '').trim().slice(0, 500)
   if (!input) throw new Error('Type a word, phrase, or sentence first.')
@@ -93,6 +108,16 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
     remember(key, entry)
   }
 
+  // Sentences occasionally come back without their usage examples. Fill them
+  // with a focused second request so every sentence card has an example block.
+  if (provider && entry.kind === 'sentence' && entry.examples.length === 0) {
+    const examples = await generateExamples(input, entry, profile, provider, [])
+    if (examples.length > 0) {
+      entry = { ...entry, examples }
+      remember(key, entry)
+    }
+  }
+
   const item: HistoryItem = {
     id: randomUUID(),
     input,
@@ -115,7 +140,7 @@ export async function regenerateExamples(rawInput: string, current: Entry): Prom
     throw new Error('The current entry could not be refreshed. Run the lookup again.')
   }
   const entry = parsed.data
-  if (entry.kind === 'sentence' || entry.examples.length === 0) return entry
+  if (entry.kind === 'sentence' && !entry.sentence) return entry
 
   const input = String(rawInput ?? '').trim().slice(0, 500) || entry.headword
   const avoidExamples = entry.examples.map((example) => example.text).slice(0, MAX_AVOIDED_EXAMPLES)
@@ -128,12 +153,7 @@ export async function regenerateExamples(rawInput: string, current: Entry): Prom
     await wait(280 + Math.random() * 200)
     examples = mockLookup(input, avoidExamples).examples
   } else {
-    const messages = buildExampleMessages(input, entry, profile, avoidExamples)
-    const completion = { temperature: 0.85 }
-    const raw = await provider.complete(messages, completion)
-    examples = await parseExamples(raw, avoidExamples, (problems) =>
-      provider.complete(buildExampleRepairMessages(messages, raw, problems), completion)
-    )
+    examples = await generateExamples(input, entry, profile, provider, avoidExamples)
   }
 
   if (examples.length === 0) return entry

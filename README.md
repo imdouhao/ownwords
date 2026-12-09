@@ -13,9 +13,9 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 built-in preview provider stays available for trying the interface with no setup.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
-- Word, phrase, and sentence modes
+- Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
-- Regenerate replaces only the example sentences, avoiding the ones already on screen
+- Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes

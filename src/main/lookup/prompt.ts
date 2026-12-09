@@ -59,7 +59,7 @@ ${SHAPE}
 Rules:
 - kind is "word" for a single word, "phrase" for a fixed expression or idiom, "sentence" for a full sentence the person pasted. If the input ends with a full stop, question mark or exclamation mark, it is always a sentence, even when it is also an idiom.
 - For a word or phrase: give 1-3 senses. Each definition is plain modern English and never uses the headword itself. Fill "examples" with 2-4 sentences, plus "collocations" and "related". Set "sentence" to null.
-- For a sentence: set "senses" and "examples" to empty arrays, "collocations" and "related" may stay relevant. Fill "sentence" with the meaning in plain words, the tone, 2-4 short grammar points, and any idioms it contains. Put a short note on when it is used in "nuance", or null.
+- For a sentence: set "senses" to an empty array; "collocations" and "related" may stay relevant. Fill "sentence" with the meaning in plain words, the tone, 2-4 short grammar points, and any idioms it contains. Put a short note on when it is used in "nuance", or null. Fill "examples" with 1-3 short dialogue exchanges or mini-situations that show the sentence in use, each with a "why" note about the context.
 - Examples must be concrete and specific, never generic filler. At least two examples should draw on the person's interests when that feels natural. Vary the situations and do not force every interest into every entry.
 - IPA is General American, wrapped in slashes, for example /əˈten.ju.eɪt/. Set it to null when unsure. "syllables" uses middle dots, for example at·ten·u·ate.
 - Etymology: state only what you actually know. If unsure, write a brief note and set confidence to "low". Never invent a source or a date.
@@ -107,41 +107,51 @@ export function buildExampleMessages(
   profile: Profile,
   avoidExamples: string[] = []
 ): ChatMessage[] {
-  const definitions =
-    entry.senses.map((sense) => `- ${sense.pos ? `${sense.pos}: ` : ''}${sense.definition}`).join('\n') ||
-    `- ${input}`
+  const isSentence = entry.kind === 'sentence'
+  const context = isSentence
+    ? `- sentence: ${entry.headword}
+- meaning: ${entry.sentence?.meaning ?? input}${entry.sentence?.tone ? `\n- tone: ${entry.sentence.tone}` : ''}`
+    : `- headword: ${entry.headword}
+- kind: ${entry.kind}
+- definitions:
+${entry.senses.map((sense) => `- ${sense.pos ? `${sense.pos}: ` : ''}${sense.definition}`).join('\n') || `- ${input}`}${entry.nuance ? `\n- nuance: ${entry.nuance}` : ''}`
+  const count = isSentence ? '1-3' : '2-4'
+  const usageRule = isSentence
+    ? `- Write ${count} example uses of this sentence. Prefer a short two-speaker exchange; a mini-situation is fine when a dialogue would feel forced. The sentence itself must appear naturally in every example.`
+    : `- Write ${count} example sentences that use the headword naturally and match its definitions below. Do not explain the word inside the sentence; use it the way a fluent speaker would.`
   const avoided = avoidExamples.length
     ? `
 
-The reader pressed Regenerate. These examples are already on screen; write 2-4 clearly different ones, with different situations and wording. Do not reuse or lightly paraphrase any of them:
+The reader pressed Regenerate. These examples are already on screen; write ${count} clearly different ones, with different situations and wording. Do not reuse or lightly paraphrase any of them:
 ${avoidExamples.map((example) => `- ${example}`).join('\n')}`
     : ''
 
-  const system = `You are Ownwords, an English dictionary and language coach writing example sentences for one specific person.
+  const system = `You are Ownwords, an English dictionary and language coach writing examples for one specific person.
 You answer with a single JSON object and nothing else. No prose, no markdown, no code fences.
 
 Return exactly this shape, with every key present:
 {"examples":[{"text": string, "why": string | null, "translation": null}]}
 
 Rules:
-- Write 2-4 example sentences that use the headword naturally and match its definitions below.
-- Examples must be concrete and specific, never generic filler. At least two should draw on the person's interests when that feels natural. Vary the situations and do not force every interest into every sentence.
-- Do not explain the word inside the sentence; use it the way a fluent speaker would.
+${usageRule}
+- Examples must be concrete and specific, never generic filler. Draw on the person's interests when that feels natural, and vary the situations.
 - "why" is a short note addressed to the reader (under 12 words) on what in their life makes that example fit, or null. Never write "the person" or refer to the profile.
 - No markdown, no bold, no bullet characters, no trailing commentary.
 
 The entry:
-- headword: ${entry.headword}
-- kind: ${entry.kind}
-- definitions:
-${definitions}${entry.nuance ? `\n- nuance: ${entry.nuance}` : ''}
+${context}
 
 The person you are writing for:
 ${describeProfile(profile)}${avoided}`
 
   return [
     { role: 'system', content: system },
-    { role: 'user', content: `Write example sentences for “${entry.headword}”.` }
+    {
+      role: 'user',
+      content: isSentence
+        ? `Write fresh usage examples for “${entry.headword}”.`
+        : `Write example sentences for “${entry.headword}”.`
+    }
   ]
 }
 
@@ -156,7 +166,7 @@ export function buildExampleRepairMessages(
     {
       role: 'user',
       content: `That could not be used: ${problems}
-Return only {"examples":[{"text": string, "why": string | null, "translation": null}]} with 2-4 new example sentences that differ from the ones already shown.`
+Return only {"examples":[{"text": string, "why": string | null, "translation": null}]} with fresh examples that differ from the ones already shown.`
     }
   ]
 }

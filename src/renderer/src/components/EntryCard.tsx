@@ -66,7 +66,6 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
   const regenerate = useAppStore((state) => state.regenerate)
   const loading = useAppStore((state) => state.loading)
   const isSentence = entry.kind === 'sentence' && entry.sentence
-  const canRegenerate = !isSentence && entry.examples.length > 0
 
   return (
     <article className="animate-fade-up rounded-3xl border border-line bg-surface p-7 shadow-[0_1px_0_rgba(255,255,255,0.03),0_18px_50px_-30px_rgba(0,0,0,0.8)]">
@@ -258,18 +257,16 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
           <Sparkles size={12} className="text-accent" />
           Tailored to your profile
         </span>
-        {canRegenerate && (
-          <button
-            type="button"
-            onClick={() => void regenerate()}
-            disabled={loading}
-            title="Generate new examples only"
-            className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] text-muted transition-colors hover:bg-elevated hover:text-ink disabled:opacity-50"
-          >
-            <RefreshCw size={12} className={loading ? 'animate-spin' : undefined} />
-            {loading ? 'Generating…' : 'Regenerate'}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => void regenerate()}
+          disabled={loading}
+          title="Generate new examples only"
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] text-muted transition-colors hover:bg-elevated hover:text-ink disabled:opacity-50"
+        >
+          <RefreshCw size={12} className={loading ? 'animate-spin' : undefined} />
+          {loading ? 'Generating…' : 'Regenerate'}
+        </button>
       </footer>
     </article>
   )

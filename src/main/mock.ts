@@ -193,6 +193,18 @@ const thatShipHasSailed: MockEntry = {
       translation: null
     }
   ],
+  altExamples: [
+    {
+      text: '“Is there any way to get the grant now?” “That ship has sailed — the deadline was Friday.”',
+      why: 'A different everyday exchange.',
+      translation: null
+    },
+    {
+      text: 'We kept putting off the venue booking, and now that ship has sailed.',
+      why: 'Shows it in a short narrative.',
+      translation: null
+    }
+  ],
   related: [
     { word: 'water under the bridge', relation: 'related idiom' },
     { word: 'miss the boat', relation: 'similar idiom' }
@@ -279,10 +291,11 @@ function genericPhrase(input: string, fresh = false): Entry {
   }
 }
 
-function genericSentence(input: string): Entry {
+function genericSentence(input: string, fresh = false): Entry {
+  const headword = input.trim()
   return {
     kind: 'sentence',
-    headword: input.trim(),
+    headword,
     ipa: null,
     syllables: null,
     cefr: 'B2',
@@ -290,7 +303,21 @@ function genericSentence(input: string): Entry {
     nuance: null,
     collocations: [],
     etymology: null,
-    examples: [],
+    examples: fresh
+      ? [
+          {
+            text: `A second preview exchange showing “${headword}” in use would appear here after a model is connected.`,
+            why: 'Preview mode cycles placeholder examples.',
+            translation: null
+          }
+        ]
+      : [
+          {
+            text: `A short exchange showing “${headword}” in use would appear here with a real provider.`,
+            why: 'This is where sentence usage examples show up.',
+            translation: null
+          }
+        ],
     related: [],
     sentence: {
       meaning: 'This is a preview. Connect a provider to get a plain-language explanation of the sentence.',
@@ -321,7 +348,7 @@ export function mockLookup(input: string, avoidExamples: string[] = []): Entry {
   const normalised = input.trim().toLowerCase().replace(/[.!?]+$/g, '')
   const match = curated.find((entry) => entry.headword.toLowerCase().replace(/[.!?]+$/g, '') === normalised)
   if (match) return withFreshExamples(match, avoidExamples)
-  if (looksLikeSentence(input)) return genericSentence(input)
+  if (looksLikeSentence(input)) return genericSentence(input, fresh)
   if (input.trim().split(/\s+/).length > 1) return genericPhrase(input, fresh)
   return genericWord(input, fresh)
 }

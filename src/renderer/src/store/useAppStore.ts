@@ -102,9 +102,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   regenerate: async () => {
     const { query, entry, loading } = get()
     const input = query.trim()
-    if (!input || loading || !entry || entry.kind === 'sentence' || entry.examples.length === 0) {
-      return
-    }
+    if (!input || loading || !entry) return
     set({ loading: true, regenerating: true, error: null })
     try {
       const updated = await window.ownwords.regenerateExamples(input, entry)
