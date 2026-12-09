@@ -75,6 +75,8 @@ export interface Settings {
   speed: number
   /** Still unconfigured: probe for a reachable provider on launch. */
   autoProvider: boolean
+  /** False only on a genuinely fresh install; existing configs migrate to true. */
+  onboarded: boolean
 }
 
 export interface Interest {

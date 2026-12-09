@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
 
-export function TitleBar(): React.JSX.Element {
+export function TitleBar({ onboarding = false }: { onboarding?: boolean }): React.JSX.Element {
   const appInfo = useAppStore((state) => state.appInfo)
   const settings = useAppStore((state) => state.settings)
   const setView = useAppStore((state) => state.setView)
@@ -27,28 +27,30 @@ export function TitleBar(): React.JSX.Element {
         </span>
       </div>
 
-      <div className="no-drag ml-auto flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setView('settings')}
-          className="flex items-center gap-1.5 rounded-full border border-line/70 bg-surface px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:border-line hover:text-ink"
-          title={
-            unconfigured
-              ? 'No model connected — open Settings to connect one'
-              : isMock
-                ? 'Preview mode — nothing leaves this machine'
-                : `Using ${settings.model}`
-          }
-        >
-          <span
-            className={cn(
-              'h-1.5 w-1.5 rounded-full',
-              unconfigured ? 'bg-amber-400' : isMock ? 'bg-accent' : 'bg-emerald-400'
-            )}
-          />
-          {unconfigured ? 'Connect a model' : isMock ? 'Preview mode' : settings.model}
-        </button>
-      </div>
+      {!onboarding && (
+        <div className="no-drag ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setView('settings')}
+            className="flex items-center gap-1.5 rounded-full border border-line/70 bg-surface px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:border-line hover:text-ink"
+            title={
+              unconfigured
+                ? 'No model connected — open Settings to connect one'
+                : isMock
+                  ? 'Preview mode — nothing leaves this machine'
+                  : `Using ${settings.model}`
+            }
+          >
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                unconfigured ? 'bg-amber-400' : isMock ? 'bg-accent' : 'bg-emerald-400'
+              )}
+            />
+            {unconfigured ? 'Connect a model' : isMock ? 'Preview mode' : settings.model}
+          </button>
+        </div>
+      )}
     </header>
   )
 }

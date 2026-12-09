@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
+import { Loader2 } from 'lucide-react'
 import { Sidebar } from '@/components/Sidebar'
 import { TitleBar } from '@/components/TitleBar'
 import { Toast } from '@/components/Toast'
 import { HistoryView } from '@/views/HistoryView'
+import { OnboardingView } from '@/views/OnboardingView'
 import { ProfileView } from '@/views/ProfileView'
 import { SavedView } from '@/views/SavedView'
 import { SearchView } from '@/views/SearchView'
@@ -26,6 +28,10 @@ export default function App(): React.JSX.Element {
   const setView = useAppStore((state) => state.setView)
   const clear = useAppStore((state) => state.clear)
   const hydrate = useAppStore((state) => state.hydrate)
+  const hydrated = useAppStore((state) => state.hydrated)
+  const settings = useAppStore((state) => state.settings)
+
+  const showOnboarding = hydrated && !settings.onboarded
 
   useEffect(() => {
     void hydrate()
@@ -40,6 +46,9 @@ export default function App(): React.JSX.Element {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
+      const appState = useAppStore.getState()
+      if (!appState.hydrated || !appState.settings.onboarded) return
+
       const mod = event.metaKey || event.ctrlKey
 
       if (mod && event.key.toLowerCase() === 'k') {
@@ -77,18 +86,37 @@ export default function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [setView, clear])
 
+  if (!hydrated) {
+    return (
+      <div className="flex h-full flex-col">
+        <TitleBar onboarding={!settings.onboarded} />
+        <main className="flex min-h-0 flex-1 items-center justify-center text-faint">
+          <Loader2 size={18} className="animate-spin" />
+        </main>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col">
-      <TitleBar />
+      <TitleBar onboarding={showOnboarding} />
       <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <main className="min-w-0 flex-1 overflow-y-auto">
-          {view === 'search' && <SearchView />}
-          {view === 'history' && <HistoryView />}
-          {view === 'saved' && <SavedView />}
-          {view === 'profile' && <ProfileView />}
-          {view === 'settings' && <SettingsView />}
-        </main>
+        {showOnboarding ? (
+          <main className="min-w-0 flex-1 overflow-y-auto">
+            <OnboardingView />
+          </main>
+        ) : (
+          <>
+            <Sidebar />
+            <main className="min-w-0 flex-1 overflow-y-auto">
+              {view === 'search' && <SearchView />}
+              {view === 'history' && <HistoryView />}
+              {view === 'saved' && <SavedView />}
+              {view === 'profile' && <ProfileView />}
+              {view === 'settings' && <SettingsView />}
+            </main>
+          </>
+        )}
       </div>
       <Toast />
     </div>

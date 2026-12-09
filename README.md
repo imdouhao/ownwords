@@ -8,12 +8,13 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 
 ## Status
 
-**Milestone 4 — personal profile (in progress).** Lookups go through a local
-[Ollama](https://ollama.com) model by default, or any OpenAI-compatible endpoint; every word,
-example, and sentence explanation can be read aloud by Kokoro. Your profile now shapes the
-prompt, and changes flow into new examples.
+**Milestone 4 — personal setup.** Lookups go through a local [Ollama](https://ollama.com)
+model by default, or any OpenAI-compatible endpoint; every word, example, and sentence
+explanation can be read aloud by Kokoro. First-run setup and the profile editor shape the
+prompt.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
+- First-run onboarding for interests, level, engine, and voice — skippable and editable later
 - Auto-detects a reachable model on first run; Preview is a labelled fallback, not the default face
 - Best / Fast Ollama presets; the chosen model stays warm for 30 minutes
 - Editable, versioned profile: weighted interests, background, goals, and English level
@@ -29,7 +30,7 @@ prompt, and changes flow into new examples.
 - History persisted locally
 - Light, dark, and system themes
 
-Next: first-run onboarding, then saved words/export and packaging.
+Next: milestone 5 adds saved words, export, and SQLite persistence.
 
 ## Providers
 
@@ -76,6 +77,10 @@ its base URL into Endpoint.
   restores that provider's model instead of resetting it to a default.
 
 ## Personalisation
+
+First launch shows a short, skippable setup: pick a few interests and your level, check the
+engine, and choose a voice. Nothing is required, and every choice is editable in Profile and
+Settings afterwards.
 
 Edit your profile from the sidebar. Interests carry a weight — Mild, Key, or Core — and
 background, goals, and English level all feed the prompt. Recent lookups are passed in as

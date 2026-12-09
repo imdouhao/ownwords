@@ -3,6 +3,7 @@ import { Check, Cloud, Download, Gem, KeyRound, Loader2, PlugZap, Trash2, Volume
 import type { ProviderId, ThemeMode } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
 import { useTtsStore } from '@/store/useTtsStore'
+import { VOICES } from '@/lib/voices'
 import { cn } from '@/lib/utils'
 
 const THEMES: { id: ThemeMode; label: string }[] = [
@@ -52,14 +53,6 @@ const QWEN_MODELS = [
   { id: 'qwen-turbo', label: 'Qwen Turbo', hint: 'fast' },
   { id: 'qwen-max', label: 'Qwen Max', hint: 'strong' }
 ] as const
-
-const VOICES = [
-  { id: 'af_bella', label: 'Bella · American, female' },
-  { id: 'af_heart', label: 'Heart · American, female' },
-  { id: 'am_michael', label: 'Michael · American, male' },
-  { id: 'bf_emma', label: 'Emma · British, female' },
-  { id: 'bm_george', label: 'George · British, male' }
-]
 
 type TestState =
   | { phase: 'idle' }

@@ -15,16 +15,13 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   voice: 'af_bella',
   speed: 1,
-  autoProvider: true
+  autoProvider: true,
+  onboarded: false
 }
 
 export const DEFAULT_PROFILE: Profile = {
   name: '',
-  interests: [
-    { label: 'music production', weight: 3 },
-    { label: 'software', weight: 2 },
-    { label: 'science', weight: 1 }
-  ],
+  interests: [],
   background: '',
   goals: '',
   level: 'B2',

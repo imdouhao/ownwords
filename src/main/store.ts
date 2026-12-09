@@ -44,8 +44,13 @@ function normaliseSettings(
 }
 
 function normalise(loaded: Partial<StoreShape> | null): StoreShape {
+  const settings = normaliseSettings(loaded?.settings)
+  // Existing installations predate the onboarding flag; do not interrupt them.
+  if (loaded?.settings && loaded.settings.onboarded === undefined) {
+    settings.onboarded = true
+  }
   return {
-    settings: normaliseSettings(loaded?.settings),
+    settings,
     profile: { ...DEFAULT_PROFILE, ...(loaded?.profile ?? {}) },
     history: Array.isArray(loaded?.history) ? loaded!.history : [],
     secrets:
