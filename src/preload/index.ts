@@ -3,6 +3,7 @@ import type {
   ExportFormat,
   ExportResult,
   LookupOptions,
+  LookupProgress,
   OwnwordsApi,
   ProviderTestResult,
   SaveSecretResult,
@@ -21,6 +22,9 @@ import type {
 const api: OwnwordsApi = {
   lookup: (input: string, options?: LookupOptions) =>
     ipcRenderer.invoke('lookup:run', input, options) as Promise<Entry>,
+  onLookupProgress: (listener: (progress: LookupProgress) => void) => {
+    ipcRenderer.on('lookup:progress', (_event, progress: LookupProgress) => listener(progress))
+  },
   regenerateExamples: (input: string, entry: Entry) =>
     ipcRenderer.invoke('lookup:examples', input, entry) as Promise<Entry>,
   getSettings: () => ipcRenderer.invoke('settings:get') as Promise<Settings>,

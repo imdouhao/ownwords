@@ -1,5 +1,6 @@
 import * as store from './store'
 import { openSecret } from './secrets'
+import { warmOllamaModel } from './providers/ollama'
 
 const PROBE_TIMEOUT = 2500
 
@@ -46,5 +47,19 @@ export async function autoConfigureProvider(): Promise<void> {
       await store.saveSettings({ provider: 'openai', autoProvider: false })
       return
     }
+  }
+}
+
+/**
+ * Preload the configured Ollama model so the first lookup of the session does
+ * not pay the cold-load cost. Fire-and-forget: no window blocks on it.
+ */
+export async function warmConfiguredProvider(): Promise<void> {
+  try {
+    const settings = await store.getSettings()
+    if (settings.provider !== 'ollama') return
+    await warmOllamaModel(settings.endpoints.ollama, settings.model)
+  } catch {
+    // Nothing to do: lookup will report a real failure if one exists.
   }
 }

@@ -12,3 +12,6 @@ src/renderer/public/ort/
 # local secrets
 env.local
 .env.local
+
+# agent workspace notes
+.workbuddy/

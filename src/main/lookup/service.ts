@@ -16,6 +16,8 @@ import {
 const cache = new Map<string, Entry>()
 const MAX_CACHE = 60
 const MAX_AVOIDED_EXAMPLES = 8
+/** Minimum gap between streamed progress events, in ms. */
+const PROGRESS_INTERVAL = 140
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -60,7 +62,11 @@ async function generateExamples(
   )
 }
 
-export async function runLookup(rawInput: string, options: LookupOptions = {}): Promise<Entry> {
+export async function runLookup(
+  rawInput: string,
+  options: LookupOptions = {},
+  onProgress?: (partial: string) => void
+): Promise<Entry> {
   const input = String(rawInput ?? '').trim().slice(0, 500)
   if (!input) throw new Error('Type a word, phrase, or sentence first.')
 
@@ -91,7 +97,26 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
       const completion = {
         temperature: avoidExamples.length > 0 ? 0.85 : 0.4
       }
-      const raw = await provider.complete(messages, completion)
+      // Streaming turns the wait into a filling card: the headword and first
+      // sense are on screen after a second or two, not after the whole entry.
+      // Progress is throttled because every event costs a JSON walk and a
+      // React render in the renderer.
+      let buffer = ''
+      let lastSent = 0
+      const raw =
+        onProgress && provider.stream
+          ? await provider.stream(
+              messages,
+              (delta) => {
+                buffer += delta
+                const now = Date.now()
+                if (now - lastSent < PROGRESS_INTERVAL) return
+                lastSent = now
+                onProgress(buffer)
+              },
+              completion
+            )
+          : await provider.complete(messages, completion)
       entry = await parseEntry(raw, input, (problems) =>
         provider.complete(buildRepairMessages(messages, raw, problems), completion)
       )

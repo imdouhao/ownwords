@@ -12,12 +12,12 @@ const SHAPE = `{
   "syllables": string | null,
   "cefr": "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | null,
   "senses": [{"pos": string, "definition": string, "register": string | null, "domain": string | null}],
+  "sentence": {"meaning": string, "tone": string, "grammar": string[], "idioms": string[]} | null,
   "nuance": string | null,
+  "examples": [{"text": string, "why": string | null, "translation": null}],
   "collocations": string[],
   "etymology": {"text": string, "confidence": "low" | "medium" | "high"} | null,
-  "examples": [{"text": string, "why": string | null, "translation": null}],
-  "related": [{"word": string, "relation": string}],
-  "sentence": {"meaning": string, "tone": string, "grammar": string[], "idioms": string[]} | null
+  "related": [{"word": string, "relation": string}]
 }`
 
 function describeProfile(profile: Profile): string {
@@ -58,15 +58,16 @@ ${SHAPE}
 
 Rules:
 - kind is "word" for a single word, "phrase" for a fixed expression or idiom, "sentence" for a full sentence the person pasted. If the input ends with a full stop, question mark or exclamation mark, it is always a sentence, even when it is also an idiom.
-- For a word or phrase: give 1-3 senses. Each definition is plain modern English and never uses the headword itself. Fill "examples" with 2-4 sentences, plus "collocations" and "related". Set "sentence" to null.
-- For a sentence: set "senses" to an empty array; "collocations" and "related" may stay relevant. Fill "sentence" with the meaning in plain words, the tone, 2-4 short grammar points, and any idioms it contains. Put a short note on when it is used in "nuance", or null. Fill "examples" with 1-3 short dialogue exchanges or mini-situations that show the sentence in use, each with a "why" note about the context.
-- Examples must be concrete and specific, never generic filler. At least two examples should draw on the person's interests when that feels natural. Vary the situations and do not force every interest into every entry.
+- For a word or phrase: give 1-2 senses. Each definition is plain modern English, under 14 words, and never uses the headword itself. Write exactly 2 examples, each under 18 words, plus up to 3 collocations and up to 4 related words. Set "sentence" to null.
+- For a sentence: set "senses" to an empty array; "collocations" and "related" may stay relevant. Fill "sentence" with the meaning in plain words (under 20 words), the tone (under 5 words), 2-3 short grammar points (under 12 words each), and any idioms it contains. Put a short note on when it is used in "nuance", or null. Fill "examples" with 1-2 short dialogue exchanges or mini-situations that show the sentence in use, each with a "why" note about the context.
+- Examples must be concrete and specific, never generic filler. At least one example should draw on the person's interests when that feels natural. Vary the situations and do not force every interest into every entry.
 - IPA is General American, wrapped in slashes, for example /əˈten.ju.eɪt/. Set it to null when unsure. "syllables" uses middle dots, for example at·ten·u·ate.
-- Etymology: state only what you actually know. If unsure, write a brief note and set confidence to "low". Never invent a source or a date.
-- "nuance" compares the word with near-synonyms and explains when to use it, or is null.
-- "related" holds up to 6 items; relation is a short label such as "near-synonym", "opposite", "broader".
-- "why" is a short note addressed to the reader (under 12 words) on what in their life makes that example fit, or null. Never write "the person" or refer to the profile.
+- Etymology: state only what you actually know, under 15 words. If unsure, write a brief note and set confidence to "low". Never invent a source or a date.
+- "nuance" compares the word with near-synonyms and explains when to use it, in under 20 words, or is null.
+- "related" holds up to 4 items; relation is a short label such as "near-synonym", "opposite", "broader".
+- "why" is a short note addressed to the reader (under 8 words) on what in their life makes that example fit, or null. Never write "the person" or refer to the profile.
 - Give a CEFR level only when you are confident; otherwise null.
+- Short is better: the reader is waiting. Prefer sharper, fewer details.
 - No markdown, no bold, no bullet characters, no trailing commentary.
 
 The person you are writing for:
@@ -115,7 +116,7 @@ export function buildExampleMessages(
 - kind: ${entry.kind}
 - definitions:
 ${entry.senses.map((sense) => `- ${sense.pos ? `${sense.pos}: ` : ''}${sense.definition}`).join('\n') || `- ${input}`}${entry.nuance ? `\n- nuance: ${entry.nuance}` : ''}`
-  const count = isSentence ? '1-3' : '2-4'
+  const count = isSentence ? '1-2' : '2-3'
   const usageRule = isSentence
     ? `- Write ${count} example uses of this sentence. Prefer a short two-speaker exchange; a mini-situation is fine when a dialogue would feel forced. The sentence itself must appear naturally in every example.`
     : `- Write ${count} example sentences that use the headword naturally and match its definitions below. Do not explain the word inside the sentence; use it the way a fluent speaker would.`

@@ -9,8 +9,9 @@ import type {
   Settings,
   ThemeMode
 } from '@shared/types'
-import type { ExportFormat, ExportResult, LookupOptions, SecretStatus } from '@shared/api'
+import type { ExportFormat, ExportResult, LookupOptions, LookupProgress, SecretStatus } from '@shared/api'
 import { DEFAULT_SETTINGS } from '@shared/defaults'
+import { partialEntry } from '@shared/partial-entry'
 import { applyTheme } from '@/lib/theme'
 
 export type View = 'search' | 'history' | 'saved' | 'profile' | 'settings'
@@ -22,6 +23,8 @@ interface AppState {
   appInfo: AppInfo | null
   secretStatus: SecretStatus
   entry: Entry | null
+  /** Half-written entry, shown while the model is still generating. */
+  partial: Entry | null
   query: string
   loading: boolean
   regenerating: boolean
@@ -35,6 +38,7 @@ interface AppState {
   setView: (view: View) => void
   setQuery: (query: string) => void
   lookup: (input?: string, options?: LookupOptions) => Promise<void>
+  applyLookupProgress: (progress: LookupProgress) => void
   regenerate: () => Promise<void>
   saveProfile: (draft: ProfileDraft) => Promise<Profile>
   saveEntry: (input: string, entry: Entry) => Promise<SavedEntry[]>
@@ -49,6 +53,8 @@ interface AppState {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
+let activeRequestId = ''
+let progressSubscribed = false
 
 function friendlyError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error)
@@ -65,6 +71,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   appInfo: null,
   secretStatus: { openai: false },
   entry: null,
+  partial: null,
   query: '',
   loading: false,
   regenerating: false,
@@ -75,6 +82,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   hydrated: false,
 
   hydrate: async () => {
+    if (!progressSubscribed) {
+      progressSubscribed = true
+      window.ownwords.onLookupProgress((progress) => get().applyLookupProgress(progress))
+    }
     const [settings, profile, history, saved, appInfo, secretStatus] = await Promise.all([
       window.ownwords.getSettings(),
       window.ownwords.getProfile(),
@@ -120,7 +131,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       view: 'search',
       error: null,
       loading: false,
-      regenerating: false
+      regenerating: false,
+      partial: null
     })
   },
 
@@ -139,18 +151,46 @@ export const useAppStore = create<AppState>((set, get) => ({
     const query = (input ?? get().query).trim()
     if (!query || get().loading) return
     const regenerating = options?.force === true && get().entry !== null
-    set({ query, view: 'search', loading: true, regenerating, error: null })
+    // A fresh id per lookup: progress from an abandoned stream must not paint
+    // over the entry the reader is looking at now.
+    activeRequestId = `lookup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    set({
+      query,
+      view: 'search',
+      loading: true,
+      regenerating,
+      partial: null,
+      error: null
+    })
     try {
-      const entry = await window.ownwords.lookup(query, options)
+      const entry = await window.ownwords.lookup(query, {
+        ...options,
+        requestId: activeRequestId
+      })
       const history = await window.ownwords.getHistory()
-      set({ entry, loading: false, regenerating: false, history })
+      set({ entry, loading: false, regenerating: false, partial: null, history })
     } catch (error) {
       set({
         loading: false,
         regenerating: false,
+        partial: null,
         error: friendlyError(error) || 'Something went wrong during the lookup.'
       })
     }
+  },
+
+  applyLookupProgress: (progress) => {
+    if (progress.requestId !== activeRequestId) return
+    // A late event can arrive after the invoke has already resolved; never let
+    // it repaint a finished card.
+    const { loading, regenerating, query } = get()
+    if (!loading || regenerating) return
+    const next = partialEntry(progress.partial, query)
+    if (!next) return
+    const current = get().partial
+    // Skip renders when nothing new has completed since the last event.
+    if (current && JSON.stringify(current) === JSON.stringify(next)) return
+    set({ partial: next })
   },
 
   regenerate: async () => {
@@ -168,7 +208,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  clear: () => set({ query: '', entry: null, error: null }),
+  clear: () => set({ query: '', entry: null, partial: null, error: null }),
 
   setTheme: async (theme) => {
     const settings = await window.ownwords.saveSettings({ theme })

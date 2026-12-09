@@ -52,8 +52,22 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
 
   ipcMain.handle(
     'lookup:run',
-    async (_event, rawInput: string, options?: LookupOptions): Promise<Entry> =>
-      runLookup(rawInput, options)
+    async (event, rawInput: string, options?: LookupOptions): Promise<Entry> => {
+      const requestId = typeof options?.requestId === 'string' ? options.requestId : ''
+      return runLookup(
+        rawInput,
+        options,
+        requestId
+          ? (partial) => {
+              // The window may already be gone; a broken pipe must not fail
+              // the lookup that is still running.
+              if (!event.sender.isDestroyed()) {
+                event.sender.send('lookup:progress', { requestId, partial })
+              }
+            }
+          : undefined
+      )
+    }
   )
 
   ipcMain.handle(

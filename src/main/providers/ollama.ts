@@ -19,6 +19,11 @@ interface ChatResponse {
   message?: { content?: string }
 }
 
+interface ChatStreamChunk {
+  message?: { content?: string }
+  error?: string
+}
+
 interface RunningModels {
   models?: { name?: string; model?: string }[]
 }
@@ -86,41 +91,114 @@ export async function unloadOllamaModels(baseUrlInput: string, keepModel: string
   }
 }
 
+/**
+ * Load the model into memory before the first lookup needs it. A cold load is
+ * several seconds on most machines and lands entirely on the reader's first
+ * word; paying it in the background while the window paints hides it.
+ * Best effort: an unreachable Ollama or a missing model is not an error here.
+ */
+export async function warmOllamaModel(baseUrlInput: string, modelInput: string): Promise<void> {
+  const baseUrl = (baseUrlInput || 'http://localhost:11434').replace(/\/+$/, '')
+  const model = normaliseOllamaModel(modelInput || 'qwen2.5:7b')
+  try {
+    await fetch(`${baseUrl}/api/generate`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        prompt: '',
+        stream: false,
+        keep_alive: KEEP_ALIVE,
+        options: { num_predict: 1 }
+      }),
+      signal: AbortSignal.timeout(120_000)
+    })
+  } catch {
+    // Warming is an optimisation; never surface a failure.
+  }
+}
+
 export function createOllamaProvider(baseUrlInput: string, modelInput: string): ExplanationProvider {
   const baseUrl = (baseUrlInput || 'http://localhost:11434').replace(/\/+$/, '')
   const model = modelInput || 'qwen2.5:7b'
+
+  function body(messages: ChatMessage[], options: CompletionOptions | undefined, stream: boolean) {
+    return {
+      model,
+      messages,
+      stream,
+      format: 'json',
+      keep_alive: KEEP_ALIVE,
+      // 4096 is ample: the prompt plus a full entry stays under ~1500
+      // tokens. 8192 made small models spill layers onto the CPU, which
+      // cost far more than the headroom was worth.
+      options: { temperature: options?.temperature ?? 0.4, num_ctx: 4096, num_predict: 900 }
+    }
+  }
+
+  async function openChat(
+    messages: ChatMessage[],
+    options: CompletionOptions | undefined,
+    stream: boolean
+  ): Promise<Response> {
+    let response: Response
+    try {
+      response = await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body(messages, options, stream)),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT)
+      })
+    } catch (error) {
+      throw new ProviderError(describeFetchFailure(error, baseUrl))
+    }
+    if (!response.ok) {
+      throw new ProviderError(`Ollama returned ${response.status}: ${await readErrorBody(response)}`)
+    }
+    return response
+  }
 
   return {
     id: 'ollama',
     model,
 
     async complete(messages: ChatMessage[], options?: CompletionOptions): Promise<string> {
-      const temperature = options?.temperature ?? 0.4
-      let response: Response
-      try {
-        response = await fetch(`${baseUrl}/api/chat`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            model,
-            messages,
-            stream: false,
-            format: 'json',
-            keep_alive: KEEP_ALIVE,
-            options: { temperature, num_ctx: 8192, num_predict: 1400 }
-          }),
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT)
-        })
-      } catch (error) {
-        throw new ProviderError(describeFetchFailure(error, baseUrl))
+      const response = await openChat(messages, options, false)
+      const payload = (await response.json().catch(() => null)) as ChatResponse | null
+      const content = payload?.message?.content
+      if (!content) throw new ProviderError('Ollama returned an empty answer.')
+      return content
+    },
+
+    async stream(
+      messages: ChatMessage[],
+      onDelta: (delta: string) => void,
+      options?: CompletionOptions
+    ): Promise<string> {
+      const response = await openChat(messages, options, true)
+      if (!response.body) throw new ProviderError('Ollama returned an empty answer.')
+
+      const decoder = new TextDecoder()
+      let content = ''
+      for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+        // Ollama streams newline-delimited JSON objects, not SSE frames.
+        for (const line of decoder.decode(chunk, { stream: true }).split('\n')) {
+          const trimmed = line.trim()
+          if (!trimmed) continue
+          let payload: ChatStreamChunk
+          try {
+            payload = JSON.parse(trimmed) as ChatStreamChunk
+          } catch {
+            continue
+          }
+          if (payload.error) throw new ProviderError(`Ollama: ${payload.error}`)
+          const delta = payload.message?.content
+          if (!delta) continue
+          content += delta
+          onDelta(delta)
+        }
       }
 
-      if (!response.ok) {
-        throw new ProviderError(`Ollama returned ${response.status}: ${await readErrorBody(response)}`)
-      }
-
-      const body = (await response.json().catch(() => null)) as ChatResponse | null
-      const content = body?.message?.content
       if (!content) throw new ProviderError('Ollama returned an empty answer.')
       return content
     },

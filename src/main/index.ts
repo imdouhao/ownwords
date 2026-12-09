@@ -1,6 +1,6 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
-import { autoConfigureProvider } from './autoprovider'
+import { autoConfigureProvider, warmConfiguredProvider } from './autoprovider'
 import { applyInitialTitleBar, registerIpc } from './ipc'
 import * as store from './store'
 
@@ -86,6 +86,9 @@ app.whenReady().then(async () => {
   if (process.platform === 'win32') app.setAppUserModelId('app.ownwords')
   await autoConfigureProvider()
   createWindow()
+  // Load the voice-adjacent Ollama model while the window paints, so the first
+  // lookup is not stuck behind a cold model load.
+  void warmConfiguredProvider()
 
   nativeTheme.on('updated', () => {
     void store.getSettings().then((settings) => {

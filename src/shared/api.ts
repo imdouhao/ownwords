@@ -35,10 +35,23 @@ export interface LookupOptions {
   force?: boolean
   /** Example sentences already shown to the reader; regeneration must avoid them. */
   avoidExamples?: string[]
+  /** Echoed back on every progress event so stale streams can be ignored. */
+  requestId?: string
+}
+
+/** Raw model text received so far, streamed while a lookup is still running. */
+export interface LookupProgress {
+  requestId: string
+  partial: string
 }
 
 export interface OwnwordsApi {
   lookup(input: string, options?: LookupOptions): Promise<Entry>
+  /**
+   * Subscribe to streamed lookup progress. Registered once per window; the
+   * renderer ignores events from lookups it no longer cares about.
+   */
+  onLookupProgress(listener: (progress: LookupProgress) => void): void
   regenerateExamples(input: string, entry: Entry): Promise<Entry>
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<Settings>

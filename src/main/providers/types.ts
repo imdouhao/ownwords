@@ -12,6 +12,16 @@ export interface ExplanationProvider {
   readonly id: Exclude<ProviderId, 'mock'>
   readonly model: string
   complete(messages: ChatMessage[], options?: CompletionOptions): Promise<string>
+  /**
+   * Same answer as `complete`, but hands each token delta to `onDelta` as it
+   * arrives. Optional: providers that cannot stream simply leave it out and
+   * the lookup falls back to a single call.
+   */
+  stream?(
+    messages: ChatMessage[],
+    onDelta: (delta: string) => void,
+    options?: CompletionOptions
+  ): Promise<string>
   test(): Promise<ProviderTestResult>
 }
 

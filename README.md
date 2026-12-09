@@ -21,6 +21,7 @@ exported, and the app now builds into desktop packages.
 - Profile changes invalidate cached lookups and offer to refresh the open entry's examples
 - Per-provider model memory, so switching Ollama ↔ cloud restores the last model
 - Word, phrase, and sentence modes; sentences include short usage exchanges
+- Answers stream in: the headword and IPA appear in about a second instead of waiting for the whole entry
 - Personalised examples shaped by your profile
 - Bookmark any entry; saved snapshots open instantly and work offline
 - Export the saved collection as Markdown or JSON
@@ -65,8 +66,21 @@ its base URL into Endpoint.
   be typed into the Model field.
 - Ollama requests use `keep_alive: 30m`, so the model stays resident between lookups instead
   of paying the 4–6 s reload after a pause.
+- The configured model is warmed in the background as the window opens, so the first lookup
+  of a session does not sit behind a cold load (measured at ~10 s on a 7B model).
+- Requests use a 4096-token context. That is enough for the prompt plus a full entry, and it
+  keeps a 3B model entirely in VRAM; at 8192 the 3B model spilled layers onto the CPU and ran
+  slower than the 7B.
+- Answers are budgeted: 1–2 senses, 2 examples per word, up to 3 collocations and 4 related
+  words, with word limits on definitions, nuance, and etymology. A full entry is ~350 tokens
+  instead of ~450, which is roughly 2–3 s faster per lookup at local speeds. **Regenerate**
+  still asks for 2–3 fresh examples when you want more.
 - Switching models or providers unloads the previous Ollama model. Otherwise a small GPU can
   end up with both resident, pushing the new one partly onto CPU and making it much slower.
+- Ollama answers stream. The card paints the headword and IPA in about a second, the first
+  sense around three, then examples, collocations, and related words as they close. A partial
+  JSON reader ignores any value that is still being written, and the finished answer still goes
+  through the same validation and repair. Other providers fall back to a single request.
 - For Qwen models, requests include `enable_thinking: false`. Without it, Qwen 3.8 spends
   thousands of reasoning tokens before producing the JSON. If an endpoint rejects the flag,
   the provider retries without it (and then without JSON mode) automatically.

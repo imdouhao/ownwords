@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 export function SearchView(): React.JSX.Element {
   const entry = useAppStore((state) => state.entry)
+  const partial = useAppStore((state) => state.partial)
   const loading = useAppStore((state) => state.loading)
   const regenerating = useAppStore((state) => state.regenerating)
   const error = useAppStore((state) => state.error)
@@ -34,10 +35,23 @@ export function SearchView(): React.JSX.Element {
     document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
   }, [entry?.headword, query])
 
+  // Jump to the top as soon as the streamed card replaces the skeleton too,
+  // without a smooth scroll that would still be running while text streams in.
+  useEffect(() => {
+    if (!partial) return
+    document.querySelector('main')?.scrollTo({ top: 0 })
+  }, [partial?.headword])
+
   const loadingLabel =
     settings.provider === 'mock'
       ? 'Finding an example…'
       : `Asking ${settings.model}… the first answer can take a while.`
+
+  // While a new lookup runs, the previous entry is stale: show the skeleton
+  // until the first tokens land. On completion the partial is cleared and the
+  // finished entry takes the slot without a remount.
+  const displayEntry = partial ?? (loading && !regenerating ? null : entry)
+  const streaming = partial !== null && !regenerating
 
   const unconfigured = settings.provider === 'mock' && settings.autoProvider
 
@@ -68,7 +82,7 @@ export function SearchView(): React.JSX.Element {
       )}
 
       <div className="pt-2">
-        {loading && !regenerating && (
+        {loading && !regenerating && !partial && (
           <>
             <p className="mb-3 text-center text-[11px] text-faint">{loadingLabel}</p>
             <SkeletonCard />
@@ -99,14 +113,19 @@ export function SearchView(): React.JSX.Element {
           </div>
         )}
 
-        {entry && !error && (!loading || regenerating) && (
+        {/*
+          One card slot for both the streaming preview and the finished entry.
+          Keeping it in a single position lets React reuse the DOM node, so the
+          card never re-plays its entrance animation when the answer lands.
+        */}
+        {displayEntry && !error && (
           <div
             className={cn(
               'transition-opacity duration-200',
               regenerating && 'pointer-events-none opacity-50'
             )}
           >
-            <EntryCard entry={entry} />
+            <EntryCard entry={displayEntry} streaming={streaming} />
           </div>
         )}
         {!loading && !error && !entry && <IdleState />}
