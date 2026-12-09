@@ -9,6 +9,7 @@ import { SearchView } from '@/views/SearchView'
 import { SettingsView } from '@/views/SettingsView'
 import { applyTheme, watchSystemTheme } from '@/lib/theme'
 import { useAppStore } from '@/store/useAppStore'
+import { useTtsStore } from '@/store/useTtsStore'
 
 function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -24,7 +25,6 @@ export default function App(): React.JSX.Element {
   const view = useAppStore((state) => state.view)
   const setView = useAppStore((state) => state.setView)
   const clear = useAppStore((state) => state.clear)
-  const showToast = useAppStore((state) => state.showToast)
   const hydrate = useAppStore((state) => state.hydrate)
 
   useEffect(() => {
@@ -51,6 +51,7 @@ export default function App(): React.JSX.Element {
 
       if (event.key === 'Escape') {
         const state = useAppStore.getState()
+        useTtsStore.getState().stop()
         if (state.query) {
           clear()
           return
@@ -67,14 +68,14 @@ export default function App(): React.JSX.Element {
         const state = useAppStore.getState()
         if (state.entry) {
           event.preventDefault()
-          showToast('Local voice arrives in milestone 3')
+          void useTtsStore.getState().play(state.entry.headword)
         }
       }
     }
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [setView, clear, showToast])
+  }, [setView, clear])
 
   return (
     <div className="flex h-full flex-col">

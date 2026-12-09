@@ -24,7 +24,10 @@ export default defineConfig({
     resolve: {
       alias: {
         '@': resolve('src/renderer/src'),
-        '@shared': resolve('src/shared')
+        '@shared': resolve('src/shared'),
+        // The default entry is Node-only; the web bundle is self-contained
+        // (Transformers.js + onnxruntime-web + espeak) and works in the renderer.
+        'kokoro-js': resolve('node_modules/kokoro-js/dist/kokoro.web.js')
       }
     },
     plugins: [react(), tailwindcss()],

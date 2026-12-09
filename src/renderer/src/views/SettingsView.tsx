@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Check, KeyRound, Loader2, PlugZap, Trash2 } from 'lucide-react'
+import { Check, Download, KeyRound, Loader2, PlugZap, Trash2, Volume2 } from 'lucide-react'
 import type { ProviderId, ThemeMode } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
+import { useTtsStore } from '@/store/useTtsStore'
 import { cn } from '@/lib/utils'
 
 const THEMES: { id: ThemeMode; label: string }[] = [
@@ -72,6 +73,14 @@ export function SettingsView(): React.JSX.Element {
   const setTheme = useAppStore((state) => state.setTheme)
   const refreshSecretStatus = useAppStore((state) => state.refreshSecretStatus)
   const showToast = useAppStore((state) => state.showToast)
+
+  const ttsStatus = useTtsStore((state) => state.status)
+  const ttsProgress = useTtsStore((state) => state.progress)
+  const ttsFile = useTtsStore((state) => state.progressFile)
+  const ttsDevice = useTtsStore((state) => state.device)
+  const ttsError = useTtsStore((state) => state.error)
+  const preloadVoice = useTtsStore((state) => state.preload)
+  const playVoice = useTtsStore((state) => state.play)
 
   const [test, setTest] = useState<TestState>({ phase: 'idle' })
   const [keyInput, setKeyInput] = useState('')
@@ -305,7 +314,7 @@ export function SettingsView(): React.JSX.Element {
 
         <Card
           title="Voice"
-          description="Kokoro runs locally on your machine. The model downloads once, on first play."
+          description="Kokoro runs locally on your machine. Download it once; after that it works offline."
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
@@ -321,7 +330,7 @@ export function SettingsView(): React.JSX.Element {
                   </option>
                 ))}
               </select>
-              <Hint>Preview only for now — playback lands in milestone 3.</Hint>
+              <Hint>Used by every play button in the app.</Hint>
             </label>
 
             <label className="block">
@@ -338,12 +347,69 @@ export function SettingsView(): React.JSX.Element {
               <Hint>0.70× is a useful practice speed for new words.</Hint>
             </label>
           </div>
+
+          <div className="rounded-xl border border-line/70 bg-elevated/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-[12px] text-ink">
+                  <Volume2 size={12} className="text-accent" />
+                  Local voice
+                </p>
+                <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
+                  {ttsStatus === 'downloading'
+                    ? `Downloading ${ttsFile?.includes('model_quantized') ? 'voice model' : (ttsFile ?? 'voice model')} · ${ttsProgress}%`
+                    : ttsStatus === 'ready'
+                      ? `Ready${ttsDevice ? ` · ${ttsDevice === 'webgpu' ? 'WebGPU' : 'WASM (CPU)'}` : ''}`
+                      : ttsStatus === 'error'
+                        ? 'Could not prepare the voice model.'
+                        : 'Not downloaded yet · about 92–326 MB, depending on the device.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  ttsStatus === 'ready'
+                    ? void playVoice('Ownwords is ready to read to you.')
+                    : void preloadVoice()
+                }
+                disabled={ttsStatus === 'downloading'}
+                className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-60"
+              >
+                {ttsStatus === 'downloading' ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : ttsStatus === 'ready' ? (
+                  <Volume2 size={12} />
+                ) : (
+                  <Download size={12} />
+                )}
+                {ttsStatus === 'downloading'
+                  ? 'Downloading…'
+                  : ttsStatus === 'ready'
+                    ? 'Test voice'
+                    : 'Download voice'}
+              </button>
+            </div>
+            {ttsStatus === 'downloading' && (
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line/60">
+                <div
+                  className="h-full rounded-full bg-accent transition-[width] duration-150"
+                  style={{ width: `${Math.max(2, ttsProgress)}%` }}
+                />
+              </div>
+            )}
+            {ttsStatus === 'error' && ttsError && (
+              <p className="mt-2 text-[10.5px] leading-relaxed text-red-400/90">{ttsError}</p>
+            )}
+            <p className="mt-2 text-[10px] leading-relaxed text-faint">
+              Cached in this app after the first download. Playback needs no network afterwards.
+            </p>
+          </div>
         </Card>
 
         <Card title="About">
           <dl className="grid grid-cols-2 gap-y-2 text-[11.5px]">
             <dt className="text-faint">Build</dt>
-            <dd className="text-muted">Milestone 2 · real providers</dd>
+            <dd className="text-muted">Milestone 3 · local voice</dd>
             <dt className="text-faint">Version</dt>
             <dd className="text-muted">{appInfo?.version ?? '0.1.0'}</dd>
             <dt className="text-faint">Platform</dt>

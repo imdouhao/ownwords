@@ -1,5 +1,6 @@
-import { ChevronRight, RefreshCw, Sparkles, Volume2 } from 'lucide-react'
+import { ChevronRight, RefreshCw, Sparkles } from 'lucide-react'
 import type { Entry } from '@shared/types'
+import { SpeakButton } from '@/components/SpeakButton'
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
 
@@ -19,26 +20,6 @@ const CONFIDENCE_STYLE: Record<string, string> = {
   low: 'bg-amber-400',
   medium: 'bg-sky-400',
   high: 'bg-emerald-400'
-}
-
-function PlayButton({ label, className }: { label: string; className?: string }): React.JSX.Element {
-  const showToast = useAppStore((state) => state.showToast)
-  return (
-    <button
-      type="button"
-      onClick={() => showToast('Local voice arrives in milestone 3')}
-      title={`Play “${label}”`}
-      aria-label={`Play “${label}”`}
-      className={cn(
-        'flex shrink-0 items-center justify-center rounded-full border border-line/80 text-muted',
-        'transition-colors hover:border-accent/50 hover:bg-accent-soft hover:text-accent',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
-        className
-      )}
-    >
-      <Volume2 size={15} />
-    </button>
-  )
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -87,7 +68,7 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
           <span className="text-[11px] text-faint">{entry.senses[0].register}</span>
         )}
         <div className="ml-auto">
-          <PlayButton label={entry.headword} className="h-9 w-9" />
+          <SpeakButton text={entry.headword} className="h-9 w-9" />
         </div>
       </div>
 
@@ -133,16 +114,40 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
       {isSentence && entry.sentence && (
         <section className="mt-6 space-y-5">
           <div>
-            <SectionLabel>In plain words</SectionLabel>
+            <div className="flex items-center justify-between gap-2">
+              <SectionLabel>In plain words</SectionLabel>
+              <SpeakButton
+                text={entry.sentence.meaning}
+                label="the meaning"
+                className="h-7 w-7"
+                iconSize={13}
+              />
+            </div>
             <p className="mt-2 text-[16px] leading-[1.6] text-ink">{entry.sentence.meaning}</p>
           </div>
           <div>
-            <SectionLabel>Tone</SectionLabel>
+            <div className="flex items-center justify-between gap-2">
+              <SectionLabel>Tone</SectionLabel>
+              <SpeakButton
+                text={entry.sentence.tone}
+                label="the tone"
+                className="h-7 w-7"
+                iconSize={13}
+              />
+            </div>
             <p className="mt-2 text-[13.5px] leading-relaxed text-muted">{entry.sentence.tone}</p>
           </div>
           {entry.sentence.grammar.length > 0 && (
             <div>
-              <SectionLabel>Grammar</SectionLabel>
+              <div className="flex items-center justify-between gap-2">
+                <SectionLabel>Grammar</SectionLabel>
+                <SpeakButton
+                  text={entry.sentence.grammar.join('. ')}
+                  label="the grammar notes"
+                  className="h-7 w-7"
+                  iconSize={13}
+                />
+              </div>
               <ul className="mt-2 space-y-2">
                 {entry.sentence.grammar.map((point) => (
                   <li key={point} className="flex gap-2.5 text-[13.5px] leading-relaxed text-muted">
@@ -195,9 +200,11 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
                     <p className="mt-1 text-[11.5px] text-muted/80">{example.why}</p>
                   )}
                 </div>
-                <PlayButton
-                  label={example.text}
-                  className="h-7 w-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                <SpeakButton
+                  text={example.text}
+                  label={`example ${index + 1}`}
+                  className="h-7 w-7"
+                  iconSize={13}
                 />
               </li>
             ))}

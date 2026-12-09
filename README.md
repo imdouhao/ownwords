@@ -8,20 +8,21 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 
 ## Status
 
-**Milestone 2 — real explanation engines.** Lookups now go through a local
-[Ollama](https://ollama.com) model by default, or any OpenAI-compatible endpoint, while the
-built-in preview provider stays available for trying the interface with no setup.
+**Milestone 3 — local voice.** Lookups go through a local [Ollama](https://ollama.com) model
+by default, or any OpenAI-compatible endpoint; every word, example, and sentence explanation
+can now be read aloud by Kokoro running fully on this machine.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - Auto-detects a reachable model on first run; Preview is a labelled fallback, not the default face
 - Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
+- Local Kokoro voice with per-item playback and a 500 MB audio cache
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes
 
-Next: milestone 3 adds local Kokoro pronunciation.
+Next: milestone 4 adds profile editing and memory notes.
 
 ## Providers
 
@@ -49,6 +50,23 @@ Pick one in **Settings → Explanation engine**:
 Local models on modest hardware can take 15–40 seconds for the first answer while the model
 loads. The interface shows which model is working.
 
+## Voice
+
+Kokoro runs inside the renderer through `kokoro-js` and `onnxruntime-web`. WebGPU (`fp32`) is
+preferred when an adapter is available; otherwise it falls back to WASM (`q8`).
+
+- The voice model downloads once — on the first play, or from **Settings → Voice → Download
+  voice** — with progress shown. `q8` is about 92 MB; the WebGPU `fp32` build is about 326 MB.
+- Play buttons sit on the headword, every example, and each sentence explanation block.
+  `Space` plays the current headword; `Esc` stops playback.
+- Generated audio is cached in the app's storage, capped at 500 MB, so replays start instantly.
+- After the first download everything works offline. The ONNX Runtime WASM assets are served
+  locally (`src/renderer/public/ort`), and `scripts/copy-ort.mjs` keeps them in sync with
+  `onnxruntime-web` before `dev`, `build`, `start`, and on `install`.
+
+WASM synthesis is CPU-bound: expect a few seconds for a short sentence on a modest laptop.
+WebGPU, when available, is substantially faster.
+
 ## Requirements
 
 - Node.js 22 or newer
@@ -63,10 +81,12 @@ npm run dev
 ```
 
 `npm install` also downloads the Electron binary through the `postinstall` hook
-(`install-electron`). If that step is skipped by your npm policy, run it by hand:
+(`install-electron`) and copies the matching ONNX Runtime WASM assets for local voice. If the
+step is skipped by your npm policy, run them by hand:
 
 ```bash
 node node_modules/electron/install.js
+node scripts/copy-ort.mjs
 ```
 
 Other scripts:
@@ -85,20 +105,25 @@ src/main/       Electron main process
   ipc.ts        IPC handlers and title bar theming
   store.ts      JSON store for settings, profile, history, secrets
   secrets.ts    OS keyring encryption for API keys
+  autoprovider.ts  first-run detection of a reachable model
   mock.ts       built-in sample entries
   lookup/       prompt assembly, JSON coercion/validation, lookup service
   providers/    Ollama and OpenAI-compatible clients
 
 src/preload/    contextBridge API (the only bridge into the renderer)
 src/renderer/   React + Tailwind interface
+  lib/tts.ts    Kokoro loading, synthesis, audio cache
+  store/useTtsStore.ts  playback state and progress
+  public/ort/   local ONNX Runtime WASM assets (generated, gitignored)
 src/shared/     zod schemas, types, defaults, API contract
 ```
 
 - Explanations and storage happen in the main process; the renderer never sees API keys.
 - Model output is coerced into the entry shape, validated with zod, repaired once when
   needed, and cleaned before it reaches the interface.
-- Settings, profile, history, and secrets live in the Electron user-data folder
-  (`~/.config/ownwords/ownwords.json` on Linux).
+- TTS runs in the renderer, where WebGPU/Web Audio live. Settings, profile, history, secrets,
+  the downloaded voice model, and generated audio live in the Electron user-data folder
+  (`~/.config/ownwords/` on Linux).
 
 ## Local data
 

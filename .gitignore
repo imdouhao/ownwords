@@ -7,3 +7,4 @@ release/
 .env
 .env.*
 .vite/
+src/renderer/public/ort/
