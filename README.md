@@ -14,6 +14,7 @@ can now be read aloud by Kokoro running fully on this machine.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - Auto-detects a reachable model on first run; Preview is a labelled fallback, not the default face
+- Best / Fast Ollama presets; the chosen model stays warm for 30 minutes
 - Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
@@ -43,6 +44,13 @@ Pick one in **Settings → Explanation engine**:
 
 - **Test connection** checks the endpoint and, for Ollama, whether the selected model is
   installed.
+- **Best / Fast presets** (Ollama only): Best uses `qwen2.5:7b` (default); Fast uses
+  `qwen2.5:3b`, which must be pulled first (`ollama pull qwen2.5:3b`). Custom tags can still
+  be typed into the Model field.
+- Ollama requests use `keep_alive: 30m`, so the model stays resident between lookups instead
+  of paying the 4–6 s reload after a pause.
+- Switching models or providers unloads the previous Ollama model. Otherwise a small GPU can
+  end up with both resident, pushing the new one partly onto CPU and making it much slower.
 - The API key is encrypted through your OS keyring when one is available (libsecret on
   Linux). Otherwise it is stored in the app config, and the interface says so.
 - Keys never reach the renderer; all model calls run in the main process.

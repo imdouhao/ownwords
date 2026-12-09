@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Download, KeyRound, Loader2, PlugZap, Trash2, Volume2 } from 'lucide-react'
+import { Check, Download, Gem, KeyRound, Loader2, PlugZap, Trash2, Volume2, Zap } from 'lucide-react'
 import type { ProviderId, ThemeMode } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
 import { useTtsStore } from '@/store/useTtsStore'
@@ -22,6 +22,21 @@ const DEFAULT_MODEL: Record<ProviderId, string> = {
   ollama: 'qwen2.5:7b',
   openai: 'gpt-4o-mini'
 }
+
+const OLLAMA_PRESETS = [
+  {
+    id: 'best',
+    label: 'Best quality',
+    model: 'qwen2.5:7b',
+    hint: '7B · slower, most accurate'
+  },
+  {
+    id: 'fast',
+    label: 'Fast',
+    model: 'qwen2.5:3b',
+    hint: '3B · quicker, lighter'
+  }
+] as const
 
 const VOICES = [
   { id: 'af_bella', label: 'Bella · American, female' },
@@ -161,6 +176,7 @@ export function SettingsView(): React.JSX.Element {
                 type="button"
                 onClick={() => {
                   setTest({ phase: 'idle' })
+                  if (settings.provider === provider.id) return
                   void updateSettings({
                     provider: provider.id,
                     model: DEFAULT_MODEL[provider.id]
@@ -213,6 +229,42 @@ export function SettingsView(): React.JSX.Element {
               </span>
             )}
           </div>
+
+          {settings.provider === 'ollama' && (
+            <div>
+              <Label>Model preset</Label>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {OLLAMA_PRESETS.map((preset) => {
+                  const active = settings.model === preset.model
+                  const Icon = preset.id === 'fast' ? Zap : Gem
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => void updateSettings({ model: preset.model })}
+                      className={cn(
+                        'flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-colors',
+                        active
+                          ? 'border-accent/50 bg-accent-soft'
+                          : 'border-line/70 hover:border-line hover:bg-elevated/40'
+                      )}
+                    >
+                      <Icon size={13} className={active ? 'text-accent' : 'text-faint'} />
+                      <span className="min-w-0">
+                        <span className="block text-[12px] text-ink">{preset.label}</span>
+                        <span className="block text-[10px] text-faint">{preset.hint}</span>
+                      </span>
+                      {active && <Check size={11} className="ml-auto text-accent" />}
+                    </button>
+                  )
+                })}
+              </div>
+              <Hint>
+                Fast uses qwen2.5:3b — install it with `ollama pull qwen2.5:3b`. Custom tags
+                can still be typed below.
+              </Hint>
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">

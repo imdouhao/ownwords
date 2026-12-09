@@ -19,6 +19,73 @@ interface ChatResponse {
   message?: { content?: string }
 }
 
+interface RunningModels {
+  models?: { name?: string; model?: string }[]
+}
+
+interface InstalledModels {
+  models?: { name?: string; model?: string }[]
+}
+
+const KEEP_ALIVE = '30m'
+
+export function normaliseOllamaModel(name: string): string {
+  return name.includes(':') ? name : `${name}:latest`
+}
+
+async function isInstalled(baseUrl: string, model: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(2500) })
+    if (!response.ok) return false
+    const body = (await response.json().catch(() => null)) as InstalledModels | null
+    const target = normaliseOllamaModel(model)
+    return (body?.models ?? []).some(
+      (item) => normaliseOllamaModel(item.name ?? item.model ?? '') === target
+    )
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Unload every running model except `keepModel` (or all when it is empty).
+ * Ollama happily keeps several models resident; with a small GPU the next one
+ * then spills onto CPU, which is far slower. Best-effort only.
+ */
+export async function unloadOllamaModels(baseUrlInput: string, keepModel: string): Promise<void> {
+  const baseUrl = (baseUrlInput || 'http://localhost:11434').replace(/\/+$/, '')
+  const keep = keepModel ? normaliseOllamaModel(keepModel) : ''
+  try {
+    // Do not evict a working model for a tag the user is still typing.
+    if (keep && !(await isInstalled(baseUrl, keepModel))) return
+
+    const response = await fetch(`${baseUrl}/api/ps`, { signal: AbortSignal.timeout(2500) })
+    if (!response.ok) return
+    const body = (await response.json().catch(() => null)) as RunningModels | null
+    const running = (body?.models ?? [])
+      .map((item) => item.name ?? item.model ?? '')
+      .filter(Boolean)
+    await Promise.all(
+      running
+        .filter((name) => normaliseOllamaModel(name) !== keep)
+        .map(async (name) => {
+          try {
+            await fetch(`${baseUrl}/api/generate`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ model: name, prompt: '', stream: false, keep_alive: 0 }),
+              signal: AbortSignal.timeout(2500)
+            })
+          } catch {
+            // Best effort.
+          }
+        })
+    )
+  } catch {
+    // Ollama may be stopped or too old for /api/ps; nothing to do.
+  }
+}
+
 export function createOllamaProvider(baseUrlInput: string, modelInput: string): ExplanationProvider {
   const baseUrl = (baseUrlInput || 'http://localhost:11434').replace(/\/+$/, '')
   const model = modelInput || 'qwen2.5:7b'
@@ -39,6 +106,7 @@ export function createOllamaProvider(baseUrlInput: string, modelInput: string): 
             messages,
             stream: false,
             format: 'json',
+            keep_alive: KEEP_ALIVE,
             options: { temperature, num_ctx: 8192, num_predict: 1400 }
           }),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT)

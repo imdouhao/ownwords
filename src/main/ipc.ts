@@ -8,6 +8,7 @@ import type {
 } from '@shared/api'
 import { runLookup, regenerateExamples } from './lookup/service'
 import { createProvider } from './providers'
+import { unloadOllamaModels } from './providers/ollama'
 import { openSecret, sealSecret } from './secrets'
 import * as store from './store'
 
@@ -86,7 +87,17 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   ipcMain.handle('settings:get', async (): Promise<Settings> => store.getSettings())
 
   ipcMain.handle('settings:save', async (_event, patch: Partial<Settings>): Promise<Settings> => {
+    const before = await store.getSettings()
     const next = await store.saveSettings(patch)
+
+    // Free the old model as soon as a different one is selected. Otherwise
+    // Ollama keeps both resident and the new one spills onto CPU.
+    if (before.provider === 'ollama' && next.provider !== 'ollama') {
+      void unloadOllamaModels(before.endpoints.ollama, '')
+    } else if (next.provider === 'ollama' && before.model !== next.model) {
+      void unloadOllamaModels(next.endpoints.ollama, next.model)
+    }
+
     if (next.theme === 'system') {
       applyTitleBar(getWindow(), nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
     } else {
