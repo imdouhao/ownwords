@@ -3,6 +3,8 @@ import type {
   AppInfo,
   Entry,
   HistoryItem,
+  MemoryNote,
+  MemoryNoteStatus,
   Profile,
   ProfileDraft,
   Settings,
@@ -26,6 +28,7 @@ interface AppState {
   regenerating: boolean
   error: string | null
   history: HistoryItem[]
+  memoryNotes: MemoryNote[]
   toast: string | null
   hydrated: boolean
 
@@ -35,6 +38,11 @@ interface AppState {
   lookup: (input?: string, options?: LookupOptions) => Promise<void>
   regenerate: () => Promise<void>
   saveProfile: (draft: ProfileDraft) => Promise<Profile>
+  suggestMemoryNotes: () => Promise<MemoryNote[]>
+  addMemoryNote: (text: string) => Promise<MemoryNote[]>
+  setMemoryNoteStatus: (id: string, status: MemoryNoteStatus) => Promise<MemoryNote[]>
+  updateMemoryNote: (id: string, text: string) => Promise<MemoryNote[]>
+  deleteMemoryNote: (id: string) => Promise<MemoryNote[]>
   clear: () => void
   setTheme: (theme: ThemeMode) => Promise<void>
   updateSettings: (patch: Partial<Settings>) => Promise<void>
@@ -64,18 +72,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   regenerating: false,
   error: null,
   history: [],
+  memoryNotes: [],
   toast: null,
   hydrated: false,
 
   hydrate: async () => {
-    const [settings, profile, history, appInfo, secretStatus] = await Promise.all([
+    const [settings, profile, history, memoryNotes, appInfo, secretStatus] = await Promise.all([
       window.ownwords.getSettings(),
       window.ownwords.getProfile(),
       window.ownwords.getHistory(),
+      window.ownwords.getMemoryNotes(),
       window.ownwords.getAppInfo(),
       window.ownwords.getSecretStatus()
     ])
-    set({ settings, profile, history, appInfo, secretStatus, hydrated: true })
+    set({ settings, profile, history, memoryNotes, appInfo, secretStatus, hydrated: true })
     applyTheme(settings.theme)
   },
 
@@ -87,6 +97,36 @@ export const useAppStore = create<AppState>((set, get) => ({
     const profile = await window.ownwords.saveProfile(draft)
     set({ profile })
     return profile
+  },
+
+  suggestMemoryNotes: async () => {
+    const memoryNotes = await window.ownwords.suggestMemoryNotes()
+    set({ memoryNotes })
+    return memoryNotes
+  },
+
+  addMemoryNote: async (text) => {
+    const memoryNotes = await window.ownwords.addMemoryNote(text)
+    set({ memoryNotes })
+    return memoryNotes
+  },
+
+  setMemoryNoteStatus: async (id, status) => {
+    const memoryNotes = await window.ownwords.setMemoryNoteStatus(id, status)
+    set({ memoryNotes })
+    return memoryNotes
+  },
+
+  updateMemoryNote: async (id, text) => {
+    const memoryNotes = await window.ownwords.updateMemoryNote(id, text)
+    set({ memoryNotes })
+    return memoryNotes
+  },
+
+  deleteMemoryNote: async (id) => {
+    const memoryNotes = await window.ownwords.deleteMemoryNote(id)
+    set({ memoryNotes })
+    return memoryNotes
   },
 
   lookup: async (input, options) => {

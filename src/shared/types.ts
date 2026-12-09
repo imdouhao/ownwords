@@ -106,6 +106,21 @@ export interface Profile {
   version: number
 }
 
+export const MEMORY_STATUSES = ['proposed', 'approved', 'rejected'] as const
+export type MemoryNoteStatus = (typeof MEMORY_STATUSES)[number]
+
+export const MemoryNoteSchema = z.object({
+  id: z.string(),
+  text: z.string().trim().min(1).max(160),
+  source: z.enum(['suggested', 'manual']),
+  sourceInput: z.string().max(200).nullish(),
+  status: z.enum(MEMORY_STATUSES),
+  createdAt: z.number(),
+  updatedAt: z.number()
+})
+
+export type MemoryNote = z.infer<typeof MemoryNoteSchema>
+
 export interface HistoryItem {
   id: string
   input: string

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Check, Loader2, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
+import { Check, Loader2, Plus, RefreshCw, X } from 'lucide-react'
 import type { Profile, ProfileDraft } from '@shared/types'
+import { MemoryNotes } from '@/components/MemoryNotes'
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
 
@@ -326,15 +327,7 @@ export function ProfileView(): React.JSX.Element {
           </label>
         </Card>
 
-        <Card
-          title="Memory notes"
-          description="Coming next: short notes the app proposes after lookups. You approve or reject each one before it is used."
-        >
-          <div className="flex items-start gap-2 rounded-xl border border-dashed border-line/80 p-3 text-[11px] leading-relaxed text-muted">
-            <Sparkles size={13} className="mt-0.5 shrink-0 text-accent" />
-            No notes yet. This page will show proposals with Approve and Reject buttons.
-          </div>
-        </Card>
+        <MemoryNotes />
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
           <div className="flex items-center gap-2 text-[11px]">
