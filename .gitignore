@@ -8,3 +8,7 @@ release/
 .env.*
 .vite/
 src/renderer/public/ort/
+
+# local secrets
+env.local
+.env.local

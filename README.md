@@ -41,6 +41,11 @@ Pick one in **Settings → Explanation engine**:
 | Preview | none | Built-in sample entries, no network or model. |
 | Ollama | `http://localhost:11434` | Local models. Pull one first, e.g. `ollama pull qwen2.5:7b`. |
 | OpenAI-compatible | `https://api.openai.com/v1` | OpenAI, OpenRouter, Groq, LM Studio, and friends. |
+| Alibaba DashScope | `https://dashscope.aliyuncs.com/compatible-mode/v1` (China) or `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` (International) | Qwen models: `qwen-plus`, `qwen-turbo`, `qwen-max`. |
+
+For DashScope, choose **OpenAI-compatible**, then use the **Alibaba DashScope** quick setup in
+Settings: pick China or International, pick a Qwen model, and paste your API key. `qwen-plus`
+is the balanced default; `qwen-turbo` is the fastest; `qwen-max` is the strongest.
 
 - **Test connection** checks the endpoint and, for Ollama, whether the selected model is
   installed.
@@ -53,7 +58,9 @@ Pick one in **Settings → Explanation engine**:
   end up with both resident, pushing the new one partly onto CPU and making it much slower.
 - The API key is encrypted through your OS keyring when one is available (libsecret on
   Linux). Otherwise it is stored in the app config, and the interface says so.
-- Keys never reach the renderer; all model calls run in the main process.
+- Keys live only in the Electron user-data folder (`~/.config/ownwords/` on Linux), never in
+  the repository. The renderer can save a key but can only read whether one exists; it never
+  receives the value back.
 - Lookups are cached in memory. **Regenerate** asks for new examples only and updates that
   cached entry, leaving the definition and everything else as it was.
 

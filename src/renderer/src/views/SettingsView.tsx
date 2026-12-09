@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Download, Gem, KeyRound, Loader2, PlugZap, Trash2, Volume2, Zap } from 'lucide-react'
+import { Check, Cloud, Download, Gem, KeyRound, Loader2, PlugZap, Trash2, Volume2, Zap } from 'lucide-react'
 import type { ProviderId, ThemeMode } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
 import { useTtsStore } from '@/store/useTtsStore'
@@ -36,6 +36,25 @@ const OLLAMA_PRESETS = [
     model: 'qwen2.5:3b',
     hint: '3B · quicker, lighter'
   }
+] as const
+
+const DASHSCOPE_REGIONS = [
+  {
+    id: 'cn',
+    label: 'Alibaba · China',
+    endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+  },
+  {
+    id: 'intl',
+    label: 'Alibaba · International',
+    endpoint: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1'
+  }
+] as const
+
+const QWEN_MODELS = [
+  { id: 'qwen-plus', label: 'Qwen Plus', hint: 'balanced' },
+  { id: 'qwen-turbo', label: 'Qwen Turbo', hint: 'fastest' },
+  { id: 'qwen-max', label: 'Qwen Max', hint: 'best quality' }
 ] as const
 
 const VOICES = [
@@ -298,6 +317,77 @@ export function SettingsView(): React.JSX.Element {
               </Hint>
             </label>
           </div>
+
+          {usingCloud && (
+            <div className="rounded-xl border border-line/70 bg-elevated/30 p-4">
+              <div className="flex items-center gap-1.5">
+                <Cloud size={12} className="text-accent" />
+                <Label>Alibaba DashScope</Label>
+                <span className="ml-auto text-[9.5px] text-faint">OpenAI-compatible</span>
+              </div>
+              <p className="mt-1 text-[10.5px] leading-relaxed text-faint">
+                Pick a region and a Qwen model, then paste your DashScope API key below.
+              </p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {DASHSCOPE_REGIONS.map((region) => {
+                  const active = settings.endpoints.openai === region.endpoint
+                  return (
+                    <button
+                      key={region.id}
+                      type="button"
+                      onClick={() =>
+                        void updateSettings({
+                          endpoints: { ...settings.endpoints, openai: region.endpoint },
+                          model: settings.model === 'gpt-4o-mini' ? 'qwen-plus' : settings.model
+                        })
+                      }
+                      className={cn(
+                        'rounded-xl border px-3 py-2 text-left transition-colors',
+                        active
+                          ? 'border-accent/50 bg-accent-soft'
+                          : 'border-line/70 hover:border-line hover:bg-elevated/40'
+                      )}
+                    >
+                      <span className="flex items-center gap-1.5 text-[11.5px] text-ink">
+                        {region.label}
+                        {active && <Check size={10} className="text-accent" />}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[9.5px] text-faint">
+                        {region.endpoint}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {QWEN_MODELS.map((model) => {
+                  const active = settings.model === model.id
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      onClick={() => void updateSettings({ model: model.id })}
+                      className={cn(
+                        'rounded-full border px-2.5 py-1 text-[11px] transition-colors',
+                        active
+                          ? 'border-accent/50 bg-accent-soft text-accent'
+                          : 'border-line/70 bg-elevated/40 text-muted hover:text-ink'
+                      )}
+                    >
+                      {model.label}{' '}
+                      <span className={cn('text-[9.5px]', active ? 'text-accent/80' : 'text-faint')}>
+                        {model.hint}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <Hint>
+                China uses dashscope.aliyuncs.com; International uses dashscope-intl.aliyuncs.com.
+                Test connection lists every model your key can use.
+              </Hint>
+            </div>
+          )}
 
           {usingCloud && (
             <div className="rounded-xl border border-line/70 bg-elevated/30 p-4">
