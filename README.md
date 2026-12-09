@@ -8,18 +8,16 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 
 ## Status
 
-**Milestone 4 — personal profile and memory (in progress).** Lookups go through a local
+**Milestone 4 — personal profile (in progress).** Lookups go through a local
 [Ollama](https://ollama.com) model by default, or any OpenAI-compatible endpoint; every word,
-example, and sentence explanation can be read aloud by Kokoro. Your profile and approved
-memory notes now shape the prompt.
+example, and sentence explanation can be read aloud by Kokoro. Your profile now shapes the
+prompt, and changes flow into new examples.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - Auto-detects a reachable model on first run; Preview is a labelled fallback, not the default face
 - Best / Fast Ollama presets; the chosen model stays warm for 30 minutes
 - Editable, versioned profile: weighted interests, background, goals, and English level
-- Memory notes with on-demand suggestions, approve/reject/edit/delete, and a visible audit trail
-- Only approved memory notes are sent to the model
-- Profile and note changes invalidate cached lookups and offer to refresh the open entry's examples
+- Profile changes invalidate cached lookups and offer to refresh the open entry's examples
 - Per-provider model memory, so switching Ollama ↔ cloud restores the last model
 - Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
@@ -80,17 +78,11 @@ its base URL into Endpoint.
 ## Personalisation
 
 Edit your profile from the sidebar. Interests carry a weight — Mild, Key, or Core — and
-background, goals, and English level all feed the prompt. Saving increments the profile
-version, so cached lookups are not reused. If an entry is already open, the app offers to
-refresh only its examples with the new profile.
+background, goals, and English level all feed the prompt. Recent lookups are passed in as
+context too. Saving increments the profile version, so cached lookups are not reused. If an
+entry is already open, the app offers to refresh only its examples with the new profile.
 
-**Memory notes** are short facts you approve. You can add one yourself, or ask the app to
-suggest a few from your profile and recent lookups. Suggestions are generated on demand, never
-silently, and arrive as **Proposed**. Approve, reject, edit, restore, or delete them; only
-**Approved** notes are included in the prompt. Changes to approved notes also invalidate the
-lookup cache and offer a refresh of the open entry's examples.
-
-Only the profile and approved memory notes are used. Nothing is inferred silently.
+Only the profile is used. Nothing is inferred silently.
 
 Local models on modest hardware can take 15–40 seconds for the first answer while the model
 loads. The interface shows which model is working.

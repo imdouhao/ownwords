@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, Loader2, Plus, RefreshCw, X } from 'lucide-react'
 import type { Profile, ProfileDraft } from '@shared/types'
-import { MemoryNotes } from '@/components/MemoryNotes'
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
 
@@ -187,7 +186,7 @@ export function ProfileView(): React.JSX.Element {
       </div>
       <p className="mt-3 max-w-xl text-[12.5px] leading-relaxed text-muted">
         These details shape the examples and explanations you get. Nothing is inferred silently:
-        only what you write here, plus memory notes you approve, is used.
+        only what you write here is used.
       </p>
 
       <div className="mt-7 space-y-4">
@@ -326,8 +325,6 @@ export function ProfileView(): React.JSX.Element {
             />
           </label>
         </Card>
-
-        <MemoryNotes />
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
           <div className="flex items-center gap-2 text-[11px]">

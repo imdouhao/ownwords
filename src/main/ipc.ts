@@ -1,15 +1,13 @@
 import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
-import { randomUUID } from 'node:crypto'
 import type {
   AppInfo,
   Entry,
   HistoryItem,
-  MemoryNoteStatus,
   Profile,
   ProfileDraft,
   Settings
 } from '@shared/types'
-import { MEMORY_STATUSES, ProfileDraftSchema } from '@shared/types'
+import { ProfileDraftSchema } from '@shared/types'
 import type {
   LookupOptions,
   ProviderTestResult,
@@ -17,7 +15,6 @@ import type {
   SecretStatus
 } from '@shared/api'
 import { runLookup, regenerateExamples } from './lookup/service'
-import { suggestMemoryNotes } from './memory/service'
 import { createProvider } from './providers'
 import { unloadOllamaModels } from './providers/ollama'
 import { openSecret, sealSecret } from './secrets'
@@ -125,48 +122,6 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
       throw new Error('Some profile fields are not valid. Check them and try again.')
     }
     return store.saveProfileDraft(parsed.data)
-  })
-
-  ipcMain.handle('memory:list', async () => store.getMemoryNotes())
-
-  ipcMain.handle('memory:suggest', async () => suggestMemoryNotes())
-
-  ipcMain.handle('memory:add', async (_event, text: string) => {
-    const clean = String(text ?? '').trim().slice(0, 160)
-    if (!clean) throw new Error('Write a note first.')
-    const now = Date.now()
-    return store.addMemoryNotes([
-      {
-        id: randomUUID(),
-        text: clean,
-        source: 'manual',
-        sourceInput: null,
-        status: 'approved',
-        createdAt: now,
-        updatedAt: now
-      }
-    ])
-  })
-
-  ipcMain.handle(
-    'memory:status',
-    async (_event, id: string, status: MemoryNoteStatus) => {
-      if (typeof id !== 'string' || !id) throw new Error('Unknown memory note.')
-      if (!MEMORY_STATUSES.includes(status)) throw new Error('Unknown note status.')
-      return store.setMemoryNoteStatus(id, status)
-    }
-  )
-
-  ipcMain.handle('memory:update', async (_event, id: string, text: string) => {
-    if (typeof id !== 'string' || !id) throw new Error('Unknown memory note.')
-    const clean = String(text ?? '').trim().slice(0, 160)
-    if (!clean) throw new Error('Write a note first.')
-    return store.updateMemoryNoteText(id, clean)
-  })
-
-  ipcMain.handle('memory:delete', async (_event, id: string) => {
-    if (typeof id !== 'string' || !id) throw new Error('Unknown memory note.')
-    return store.deleteMemoryNote(id)
   })
 
   ipcMain.handle('history:list', async (): Promise<HistoryItem[]> => store.getHistory())

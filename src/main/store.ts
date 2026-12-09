@@ -2,10 +2,7 @@ import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import {
-  MemoryNoteSchema,
   type HistoryItem,
-  type MemoryNote,
-  type MemoryNoteStatus,
   type Profile,
   type ProfileDraft,
   type Settings
@@ -17,12 +14,10 @@ interface StoreShape {
   settings: Settings
   profile: Profile
   history: HistoryItem[]
-  memoryNotes: MemoryNote[]
   secrets: Record<string, StoredSecret>
 }
 
 const MAX_HISTORY = 200
-const MAX_MEMORY_NOTES = 100
 
 let cache: StoreShape | null = null
 
@@ -49,17 +44,10 @@ function normaliseSettings(
 }
 
 function normalise(loaded: Partial<StoreShape> | null): StoreShape {
-  const memoryNotes = Array.isArray(loaded?.memoryNotes)
-    ? loaded.memoryNotes.flatMap((note) => {
-        const parsed = MemoryNoteSchema.safeParse(note)
-        return parsed.success ? [parsed.data] : []
-      })
-    : []
   return {
     settings: normaliseSettings(loaded?.settings),
     profile: { ...DEFAULT_PROFILE, ...(loaded?.profile ?? {}) },
     history: Array.isArray(loaded?.history) ? loaded!.history : [],
-    memoryNotes,
     secrets:
       loaded?.secrets && typeof loaded.secrets === 'object' && !Array.isArray(loaded.secrets)
         ? loaded.secrets
@@ -180,66 +168,6 @@ export async function clearHistory(): Promise<void> {
   const store = await load()
   store.history = []
   await flush()
-}
-
-export async function getMemoryNotes(): Promise<MemoryNote[]> {
-  return (await load()).memoryNotes
-}
-
-export async function addMemoryNotes(notes: MemoryNote[]): Promise<MemoryNote[]> {
-  const store = await load()
-  const existing = new Set(store.memoryNotes.map((note) => note.text.trim().toLowerCase()))
-  const fresh: MemoryNote[] = []
-  for (const note of notes) {
-    const text = note.text.trim().slice(0, 160)
-    if (!text) continue
-    const key = text.toLowerCase()
-    if (existing.has(key)) continue
-    existing.add(key)
-    fresh.push({ ...note, text, sourceInput: note.sourceInput ?? null })
-  }
-  if (fresh.length === 0) return store.memoryNotes
-  store.memoryNotes = [...fresh, ...store.memoryNotes].slice(0, MAX_MEMORY_NOTES)
-  await flush()
-  return store.memoryNotes
-}
-
-export async function setMemoryNoteStatus(
-  id: string,
-  status: MemoryNoteStatus
-): Promise<MemoryNote[]> {
-  const store = await load()
-  let changed = false
-  store.memoryNotes = store.memoryNotes.map((note) => {
-    if (note.id !== id || note.status === status) return note
-    changed = true
-    return { ...note, status, updatedAt: Date.now() }
-  })
-  if (changed) await flush()
-  return store.memoryNotes
-}
-
-export async function updateMemoryNoteText(id: string, text: string): Promise<MemoryNote[]> {
-  const clean = text.trim().slice(0, 160)
-  const store = await load()
-  if (!clean) return store.memoryNotes
-  let changed = false
-  store.memoryNotes = store.memoryNotes.map((note) => {
-    if (note.id !== id || note.text === clean) return note
-    changed = true
-    return { ...note, text: clean, updatedAt: Date.now() }
-  })
-  if (changed) await flush()
-  return store.memoryNotes
-}
-
-export async function deleteMemoryNote(id: string): Promise<MemoryNote[]> {
-  const store = await load()
-  const next = store.memoryNotes.filter((note) => note.id !== id)
-  if (next.length === store.memoryNotes.length) return store.memoryNotes
-  store.memoryNotes = next
-  await flush()
-  return store.memoryNotes
 }
 
 export async function getSecret(name: string): Promise<StoredSecret | undefined> {

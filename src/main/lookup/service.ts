@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { LookupOptions } from '@shared/api'
-import { EntrySchema, type Entry, type HistoryItem, type MemoryNote, type Profile, type Settings } from '@shared/types'
+import { EntrySchema, type Entry, type HistoryItem, type Profile, type Settings } from '@shared/types'
 import { mockLookup } from '../mock'
 import { resolveProvider } from '../providers/resolve'
 import type { ExplanationProvider } from '../providers'
@@ -27,28 +27,14 @@ function cleanAvoidedExamples(value: string[] | undefined): string[] {
     .slice(0, MAX_AVOIDED_EXAMPLES)
 }
 
-function cacheKeyFor(
-  settings: Settings,
-  profile: Profile,
-  input: string,
-  approvedNotes: string[]
-): string {
+function cacheKeyFor(settings: Settings, profile: Profile, input: string): string {
   return [
     settings.provider,
     settings.model,
     profile.version,
     profile.level,
-    approvedNotes.join('\n'),
     input.toLowerCase()
   ].join('|')
-}
-
-function approvedNoteTexts(notes: MemoryNote[]): string[] {
-  return notes
-    .filter((note) => note.status === 'approved')
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 8)
-    .map((note) => note.text)
 }
 
 function remember(key: string, entry: Entry): void {
@@ -64,10 +50,9 @@ async function generateExamples(
   entry: Entry,
   profile: Profile,
   provider: ExplanationProvider,
-  avoidExamples: string[],
-  approvedNotes: string[]
+  avoidExamples: string[]
 ): Promise<Entry['examples']> {
-  const messages = buildExampleMessages(input, entry, profile, avoidExamples, approvedNotes)
+  const messages = buildExampleMessages(input, entry, profile, avoidExamples)
   const completion = { temperature: 0.85 }
   const raw = await provider.complete(messages, completion)
   return parseExamples(raw, avoidExamples, (problems) =>
@@ -82,16 +67,14 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
   const force = options.force === true
   const avoidExamples = cleanAvoidedExamples(options.avoidExamples)
 
-  const [settings, profile, history, memoryNotes] = await Promise.all([
+  const [settings, profile, history] = await Promise.all([
     store.getSettings(),
     store.getProfile(),
-    store.getHistory(),
-    store.getMemoryNotes()
+    store.getHistory()
   ])
 
-  const approvedNotes = approvedNoteTexts(memoryNotes)
   const provider = await resolveProvider(settings)
-  const key = cacheKeyFor(settings, profile, input, approvedNotes)
+  const key = cacheKeyFor(settings, profile, input)
 
   let entry = force ? undefined : cache.get(key)
 
@@ -104,7 +87,7 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
         .map((item) => item.headword)
         .filter((headword) => headword.toLowerCase() !== input.toLowerCase())
         .slice(0, 5)
-      const messages = buildMessages(input, profile, recent, avoidExamples, approvedNotes)
+      const messages = buildMessages(input, profile, recent, avoidExamples)
       const completion = {
         temperature: avoidExamples.length > 0 ? 0.85 : 0.4
       }
@@ -120,7 +103,7 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
   // Sentences occasionally come back without their usage examples. Fill them
   // with a focused second request so every sentence card has an example block.
   if (provider && entry.kind === 'sentence' && entry.examples.length === 0) {
-    const examples = await generateExamples(input, entry, profile, provider, [], approvedNotes)
+    const examples = await generateExamples(input, entry, profile, provider, [])
     if (examples.length > 0) {
       entry = { ...entry, examples }
       remember(key, entry)
@@ -154,12 +137,7 @@ export async function regenerateExamples(rawInput: string, current: Entry): Prom
   const input = String(rawInput ?? '').trim().slice(0, 500) || entry.headword
   const avoidExamples = entry.examples.map((example) => example.text).slice(0, MAX_AVOIDED_EXAMPLES)
 
-  const [settings, profile, memoryNotes] = await Promise.all([
-    store.getSettings(),
-    store.getProfile(),
-    store.getMemoryNotes()
-  ])
-  const approvedNotes = approvedNoteTexts(memoryNotes)
+  const [settings, profile] = await Promise.all([store.getSettings(), store.getProfile()])
   const provider = await resolveProvider(settings)
 
   let examples: Entry['examples']
@@ -167,12 +145,12 @@ export async function regenerateExamples(rawInput: string, current: Entry): Prom
     await wait(280 + Math.random() * 200)
     examples = mockLookup(input, avoidExamples).examples
   } else {
-    examples = await generateExamples(input, entry, profile, provider, avoidExamples, approvedNotes)
+    examples = await generateExamples(input, entry, profile, provider, avoidExamples)
   }
 
   if (examples.length === 0) return entry
 
   const updated: Entry = { ...entry, examples: examples.slice(0, 4) }
-  remember(cacheKeyFor(settings, profile, input, approvedNotes), updated)
+  remember(cacheKeyFor(settings, profile, input), updated)
   return updated
 }

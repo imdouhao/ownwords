@@ -272,7 +272,7 @@ function genericWord(input: string, fresh = false): Entry {
             translation: null
           },
           {
-            text: 'Once you approve a few memory notes, the examples start to feel like they were written for you.',
+            text: 'Once your profile is set up, the examples start to feel like they were written for you.',
             why: 'The goal of the whole app, in one sentence.',
             translation: null
           }

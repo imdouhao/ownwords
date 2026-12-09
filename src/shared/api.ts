@@ -2,8 +2,6 @@ import type {
   AppInfo,
   Entry,
   HistoryItem,
-  MemoryNote,
-  MemoryNoteStatus,
   Profile,
   ProfileDraft,
   Settings
@@ -37,12 +35,6 @@ export interface OwnwordsApi {
   saveSettings(patch: Partial<Settings>): Promise<Settings>
   getProfile(): Promise<Profile>
   saveProfile(draft: ProfileDraft): Promise<Profile>
-  getMemoryNotes(): Promise<MemoryNote[]>
-  suggestMemoryNotes(): Promise<MemoryNote[]>
-  addMemoryNote(text: string): Promise<MemoryNote[]>
-  setMemoryNoteStatus(id: string, status: MemoryNoteStatus): Promise<MemoryNote[]>
-  updateMemoryNote(id: string, text: string): Promise<MemoryNote[]>
-  deleteMemoryNote(id: string): Promise<MemoryNote[]>
   getHistory(): Promise<HistoryItem[]>
   clearHistory(): Promise<void>
   setTitleBarTheme(mode: 'dark' | 'light'): Promise<void>
