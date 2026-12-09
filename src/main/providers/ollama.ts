@@ -3,6 +3,7 @@ import {
   ProviderError,
   describeFetchFailure,
   readErrorBody,
+  type CompletionOptions,
   type ExplanationProvider,
   type ProviderTestResult
 } from './types'
@@ -26,7 +27,8 @@ export function createOllamaProvider(baseUrlInput: string, modelInput: string): 
     id: 'ollama',
     model,
 
-    async complete(messages: ChatMessage[]): Promise<string> {
+    async complete(messages: ChatMessage[], options?: CompletionOptions): Promise<string> {
+      const temperature = options?.temperature ?? 0.4
       let response: Response
       try {
         response = await fetch(`${baseUrl}/api/chat`, {
@@ -37,7 +39,7 @@ export function createOllamaProvider(baseUrlInput: string, modelInput: string): 
             messages,
             stream: false,
             format: 'json',
-            options: { temperature: 0.4, num_ctx: 8192, num_predict: 1400 }
+            options: { temperature, num_ctx: 8192, num_predict: 1400 }
           }),
           signal: AbortSignal.timeout(REQUEST_TIMEOUT)
         })

@@ -7,7 +7,7 @@ import type {
   Settings,
   ThemeMode
 } from '@shared/types'
-import type { SecretStatus } from '@shared/api'
+import type { LookupOptions, SecretStatus } from '@shared/api'
 import { DEFAULT_SETTINGS } from '@shared/defaults'
 import { applyTheme } from '@/lib/theme'
 
@@ -22,6 +22,7 @@ interface AppState {
   entry: Entry | null
   query: string
   loading: boolean
+  regenerating: boolean
   error: string | null
   history: HistoryItem[]
   toast: string | null
@@ -30,7 +31,7 @@ interface AppState {
   hydrate: () => Promise<void>
   setView: (view: View) => void
   setQuery: (query: string) => void
-  lookup: (input?: string, options?: { force?: boolean }) => Promise<void>
+  lookup: (input?: string, options?: LookupOptions) => Promise<void>
   regenerate: () => Promise<void>
   clear: () => void
   setTheme: (theme: ThemeMode) => Promise<void>
@@ -58,6 +59,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   entry: null,
   query: '',
   loading: false,
+  regenerating: false,
   error: null,
   history: [],
   toast: null,
@@ -82,14 +84,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   lookup: async (input, options) => {
     const query = (input ?? get().query).trim()
     if (!query || get().loading) return
-    set({ query, view: 'search', loading: true, error: null })
+    const regenerating = options?.force === true && get().entry !== null
+    set({ query, view: 'search', loading: true, regenerating, error: null })
     try {
       const entry = await window.ownwords.lookup(query, options)
       const history = await window.ownwords.getHistory()
-      set({ entry, loading: false, history })
+      set({ entry, loading: false, regenerating: false, history })
     } catch (error) {
       set({
         loading: false,
+        regenerating: false,
         error: friendlyError(error) || 'Something went wrong during the lookup.'
       })
     }
@@ -98,7 +102,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   regenerate: async () => {
     const query = get().query.trim()
     if (!query || get().loading) return
-    await get().lookup(query, { force: true })
+    const avoidExamples = (get().entry?.examples ?? [])
+      .map((example) => example.text)
+      .filter(Boolean)
+    await get().lookup(query, { force: true, avoidExamples })
     if (!get().error) get().showToast('Fresh examples generated')
   },
 

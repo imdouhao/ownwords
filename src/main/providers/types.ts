@@ -4,10 +4,14 @@ import type { ChatMessage } from '../lookup/prompt'
 
 export type { ProviderTestResult }
 
+export interface CompletionOptions {
+  temperature?: number
+}
+
 export interface ExplanationProvider {
   readonly id: Exclude<ProviderId, 'mock'>
   readonly model: string
-  complete(messages: ChatMessage[]): Promise<string>
+  complete(messages: ChatMessage[], options?: CompletionOptions): Promise<string>
   test(): Promise<ProviderTestResult>
 }
 

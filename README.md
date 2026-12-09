@@ -15,7 +15,7 @@ built-in preview provider stays available for trying the interface with no setup
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - Word, phrase, and sentence modes
 - Personalised examples shaped by your profile
-- Regenerate for a fresh set of examples
+- Regenerate writes a fresh set of examples, explicitly avoiding the ones already on screen
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes

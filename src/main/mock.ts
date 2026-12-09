@@ -1,6 +1,8 @@
 import type { Entry } from '@shared/types'
 
-const attenuate: Entry = {
+type MockEntry = Entry & { altExamples?: Entry['examples'] }
+
+const attenuate: MockEntry = {
   kind: 'word',
   headword: 'attenuate',
   ipa: '/əˈten.ju.eɪt/',
@@ -43,6 +45,23 @@ const attenuate: Entry = {
       translation: null
     }
   ],
+  altExamples: [
+    {
+      text: 'A gentle compressor attenuates the loudest peaks so the mix stops clipping.',
+      why: 'A different music-production situation.',
+      translation: null
+    },
+    {
+      text: 'The gateway attenuates request bursts before they can overwhelm the queue.',
+      why: 'A fresh software example.',
+      translation: null
+    },
+    {
+      text: 'She attenuated the porch light with a sheet so it would not wake the neighbours.',
+      why: 'Everyday use, away from technical contexts.',
+      translation: null
+    }
+  ],
   related: [
     { word: 'dampen', relation: 'near-synonym' },
     { word: 'weaken', relation: 'broader' },
@@ -50,7 +69,7 @@ const attenuate: Entry = {
   ]
 }
 
-const serendipity: Entry = {
+const serendipity: MockEntry = {
   kind: 'word',
   headword: 'serendipity',
   ipa: '/ˌser.ənˈdɪp.ə.ti/',
@@ -83,6 +102,18 @@ const serendipity: Entry = {
       translation: null
     }
   ],
+  altExamples: [
+    {
+      text: 'Looking for a bass preset, I found a shimmer pad that ended up carrying the whole track — serendipity.',
+      why: 'A different music-production story.',
+      translation: null
+    },
+    {
+      text: 'The outage led us to a cache bug whose fix cut latency in half: pure serendipity.',
+      why: 'Software work, framed as an unexpected win.',
+      translation: null
+    }
+  ],
   related: [
     { word: 'chance', relation: 'broader' },
     { word: 'fluke', relation: 'informal near-synonym' },
@@ -90,7 +121,7 @@ const serendipity: Entry = {
   ]
 }
 
-const breakTheIce: Entry = {
+const breakTheIce: MockEntry = {
   kind: 'phrase',
   headword: 'break the ice',
   ipa: '/ˌbreɪk ði ˈaɪs/',
@@ -123,13 +154,25 @@ const breakTheIce: Entry = {
       translation: null
     }
   ],
+  altExamples: [
+    {
+      text: 'Nobody in the standup knew each other, so she broke the ice by demoing the bug she had chased all morning.',
+      why: 'A fresh software-team scene.',
+      translation: null
+    },
+    {
+      text: 'He broke the ice at the listening party by asking everyone to name the first album they loved.',
+      why: 'A music setting instead of the studio session.',
+      translation: null
+    }
+  ],
   related: [
     { word: 'warm up', relation: 'similar' },
     { word: 'get the ball rolling', relation: 'related' }
   ]
 }
 
-const thatShipHasSailed: Entry = {
+const thatShipHasSailed: MockEntry = {
   kind: 'sentence',
   headword: 'That ship has sailed.',
   ipa: '/ðæt ʃɪp hæz seɪld/',
@@ -167,14 +210,14 @@ const thatShipHasSailed: Entry = {
   }
 }
 
-const curated: Entry[] = [attenuate, serendipity, breakTheIce, thatShipHasSailed]
+const curated: MockEntry[] = [attenuate, serendipity, breakTheIce, thatShipHasSailed]
 
 function looksLikeSentence(input: string): boolean {
   const words = input.trim().split(/\s+/)
   return words.length >= 4 || /[.!?]$/.test(input.trim())
 }
 
-function genericWord(input: string): Entry {
+function genericWord(input: string, fresh = false): Entry {
   const headword = input.trim().replace(/^["'“”]+|["'“”]+$/g, '')
   return {
     kind: 'word',
@@ -197,24 +240,37 @@ function genericWord(input: string): Entry {
       text: 'Not available in the mock provider.',
       confidence: 'low'
     },
-    examples: [
-      {
-        text: `“${headword}” would appear here inside a sentence drawn from one of your interests.`,
-        why: 'This is where personalisation shows up.',
-        translation: null
-      },
-      {
-        text: 'Once you approve a few memory notes, the examples start to feel like they were written for you.',
-        why: 'The goal of the whole app, in one sentence.',
-        translation: null
-      }
-    ],
+    examples: fresh
+      ? [
+          {
+            text: `Another preview sentence for “${headword}” would live here, in a situation from a different interest.`,
+            why: 'Preview mode cycles placeholder examples.',
+            translation: null
+          },
+          {
+            text: `Connect a model and Regenerate will write a genuinely new sentence about “${headword}” each time.`,
+            why: 'Regeneration needs a real provider.',
+            translation: null
+          }
+        ]
+      : [
+          {
+            text: `“${headword}” would appear here inside a sentence drawn from one of your interests.`,
+            why: 'This is where personalisation shows up.',
+            translation: null
+          },
+          {
+            text: 'Once you approve a few memory notes, the examples start to feel like they were written for you.',
+            why: 'The goal of the whole app, in one sentence.',
+            translation: null
+          }
+        ],
     related: []
   }
 }
 
-function genericPhrase(input: string): Entry {
-  const entry = genericWord(input)
+function genericPhrase(input: string, fresh = false): Entry {
+  const entry = genericWord(input, fresh)
   return {
     ...entry,
     kind: 'phrase',
@@ -245,11 +301,27 @@ function genericSentence(input: string): Entry {
   }
 }
 
-export function mockLookup(input: string): Entry {
+function stripAlternates(entry: MockEntry): Entry {
+  const { altExamples: _altExamples, ...rest } = entry
+  return rest
+}
+
+function withFreshExamples(entry: MockEntry, avoidExamples: string[]): Entry {
+  const plain = stripAlternates(entry)
+  if (avoidExamples.length === 0) return plain
+  const avoid = new Set(avoidExamples.map((text) => text.trim().toLowerCase()))
+  const pool = [...entry.examples, ...(entry.altExamples ?? [])].filter(
+    (example) => !avoid.has(example.text.trim().toLowerCase())
+  )
+  return pool.length > 0 ? { ...plain, examples: pool.slice(0, 4) } : plain
+}
+
+export function mockLookup(input: string, avoidExamples: string[] = []): Entry {
+  const fresh = avoidExamples.length > 0
   const normalised = input.trim().toLowerCase().replace(/[.!?]+$/g, '')
   const match = curated.find((entry) => entry.headword.toLowerCase().replace(/[.!?]+$/g, '') === normalised)
-  if (match) return match
+  if (match) return withFreshExamples(match, avoidExamples)
   if (looksLikeSentence(input)) return genericSentence(input)
-  if (input.trim().split(/\s+/).length > 1) return genericPhrase(input)
-  return genericWord(input)
+  if (input.trim().split(/\s+/).length > 1) return genericPhrase(input, fresh)
+  return genericWord(input, fresh)
 }

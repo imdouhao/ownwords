@@ -15,8 +15,14 @@ export interface SaveSecretResult {
   encrypted: boolean
 }
 
+export interface LookupOptions {
+  force?: boolean
+  /** Example sentences already shown to the reader; regeneration must avoid them. */
+  avoidExamples?: string[]
+}
+
 export interface OwnwordsApi {
-  lookup(input: string, options?: { force?: boolean }): Promise<Entry>
+  lookup(input: string, options?: LookupOptions): Promise<Entry>
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<Settings>
   getProfile(): Promise<Profile>

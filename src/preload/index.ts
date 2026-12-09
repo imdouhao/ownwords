@@ -1,9 +1,15 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { ProviderTestResult, OwnwordsApi, SaveSecretResult, SecretStatus } from '@shared/api'
+import type {
+  LookupOptions,
+  OwnwordsApi,
+  ProviderTestResult,
+  SaveSecretResult,
+  SecretStatus
+} from '@shared/api'
 import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/types'
 
 const api: OwnwordsApi = {
-  lookup: (input: string, options?: { force?: boolean }) =>
+  lookup: (input: string, options?: LookupOptions) =>
     ipcRenderer.invoke('lookup:run', input, options) as Promise<Entry>,
   getSettings: () => ipcRenderer.invoke('settings:get') as Promise<Settings>,
   saveSettings: (patch: Partial<Settings>) =>

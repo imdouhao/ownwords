@@ -3,6 +3,7 @@ import {
   ProviderError,
   describeFetchFailure,
   readErrorBody,
+  type CompletionOptions,
   type ExplanationProvider,
   type ProviderTestResult
 } from './types'
@@ -48,8 +49,8 @@ export function createOpenAiProvider(
     id: 'openai',
     model,
 
-    async complete(messages: ChatMessage[]): Promise<string> {
-      const base = { model, messages, temperature: 0.4 }
+    async complete(messages: ChatMessage[], options?: CompletionOptions): Promise<string> {
+      const base = { model, messages, temperature: options?.temperature ?? 0.4 }
       let response = await request({ ...base, response_format: { type: 'json_object' } }, REQUEST_TIMEOUT)
 
       // Some compatible endpoints reject response_format; retry without it.

@@ -36,8 +36,20 @@ function describeProfile(profile: Profile): string {
   return lines.join('\n')
 }
 
-export function buildMessages(input: string, profile: Profile, recent: string[]): ChatMessage[] {
+export function buildMessages(
+  input: string,
+  profile: Profile,
+  recent: string[],
+  avoidExamples: string[] = []
+): ChatMessage[] {
   const isSentenceInput = /[.!?]\s*$/.test(input.trim())
+  const refresh = avoidExamples.length
+    ? `
+
+The reader pressed Regenerate and wants fresh examples. Write 2-4 new example sentences that are clearly different from these already-shown ones, with different situations and wording. Do not reuse or lightly paraphrase any of them:
+${avoidExamples.map((example) => `- ${example}`).join('\n')}
+Keep the definitions, IPA, etymology, and other fields accurate; they may stay the same.`
+    : ''
   const system = `You are Ownwords, an English dictionary and language coach for one specific person.
 You answer with a single JSON object and nothing else. No prose, no markdown, no code fences.
 
@@ -60,7 +72,7 @@ Rules:
 The person you are writing for:
 ${describeProfile(profile)}
 
-Recent lookups to avoid echoing: ${recent.length > 0 ? recent.join(', ') : 'none'}`
+Recent lookups to avoid echoing: ${recent.length > 0 ? recent.join(', ') : 'none'}${refresh}`
 
   return [
     { role: 'system', content: system },

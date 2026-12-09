@@ -1,6 +1,11 @@
 import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
 import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/types'
-import type { ProviderTestResult, SaveSecretResult, SecretStatus } from '@shared/api'
+import type {
+  LookupOptions,
+  ProviderTestResult,
+  SaveSecretResult,
+  SecretStatus
+} from '@shared/api'
 import { runLookup } from './lookup/service'
 import { createProvider } from './providers'
 import { openSecret, sealSecret } from './secrets'
@@ -35,8 +40,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
 
   ipcMain.handle(
     'lookup:run',
-    async (_event, rawInput: string, options?: { force?: boolean }): Promise<Entry> =>
-      runLookup(rawInput, options?.force === true)
+    async (_event, rawInput: string, options?: LookupOptions): Promise<Entry> =>
+      runLookup(rawInput, options)
   )
 
   ipcMain.handle('provider:test', async (): Promise<ProviderTestResult> => {
