@@ -1,5 +1,7 @@
 import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
 import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/types'
+import type { ProfileDraft } from '@shared/types'
+import { ProfileDraftSchema } from '@shared/types'
 import type {
   LookupOptions,
   ProviderTestResult,
@@ -107,6 +109,14 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   })
 
   ipcMain.handle('profile:get', async (): Promise<Profile> => store.getProfile())
+
+  ipcMain.handle('profile:save', async (_event, draft: ProfileDraft): Promise<Profile> => {
+    const parsed = ProfileDraftSchema.safeParse(draft)
+    if (!parsed.success) {
+      throw new Error('Some profile fields are not valid. Check them and try again.')
+    }
+    return store.saveProfileDraft(parsed.data)
+  })
 
   ipcMain.handle('history:list', async (): Promise<HistoryItem[]> => store.getHistory())
 

@@ -6,7 +6,7 @@ import type {
   SaveSecretResult,
   SecretStatus
 } from '@shared/api'
-import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/types'
+import type { AppInfo, Entry, HistoryItem, Profile, ProfileDraft, Settings } from '@shared/types'
 
 const api: OwnwordsApi = {
   lookup: (input: string, options?: LookupOptions) =>
@@ -17,6 +17,8 @@ const api: OwnwordsApi = {
   saveSettings: (patch: Partial<Settings>) =>
     ipcRenderer.invoke('settings:save', patch) as Promise<Settings>,
   getProfile: () => ipcRenderer.invoke('profile:get') as Promise<Profile>,
+  saveProfile: (draft: ProfileDraft) =>
+    ipcRenderer.invoke('profile:save', draft) as Promise<Profile>,
   getHistory: () => ipcRenderer.invoke('history:list') as Promise<HistoryItem[]>,
   clearHistory: () => ipcRenderer.invoke('history:clear') as Promise<void>,
   setTitleBarTheme: (mode: 'dark' | 'light') =>

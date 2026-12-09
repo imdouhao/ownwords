@@ -65,6 +65,8 @@ export interface Settings {
   theme: ThemeMode
   provider: ProviderId
   model: string
+  /** Last model chosen for each provider, restored when switching back. */
+  modelByProvider: Record<ProviderId, string>
   endpoints: {
     ollama: string
     openai: string
@@ -79,6 +81,21 @@ export interface Interest {
   label: string
   weight: number
 }
+
+export const InterestSchema = z.object({
+  label: z.string().trim().min(1).max(60),
+  weight: z.number().int().min(1).max(3)
+})
+
+export const ProfileDraftSchema = z.object({
+  name: z.string().trim().max(80),
+  interests: z.array(InterestSchema).max(12),
+  background: z.string().max(1200),
+  goals: z.string().max(1200),
+  level: z.enum(CEFR_LEVELS)
+})
+
+export type ProfileDraft = z.infer<typeof ProfileDraftSchema>
 
 export interface Profile {
   name: string

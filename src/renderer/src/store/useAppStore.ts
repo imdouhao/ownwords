@@ -4,6 +4,7 @@ import type {
   Entry,
   HistoryItem,
   Profile,
+  ProfileDraft,
   Settings,
   ThemeMode
 } from '@shared/types'
@@ -33,6 +34,7 @@ interface AppState {
   setQuery: (query: string) => void
   lookup: (input?: string, options?: LookupOptions) => Promise<void>
   regenerate: () => Promise<void>
+  saveProfile: (draft: ProfileDraft) => Promise<Profile>
   clear: () => void
   setTheme: (theme: ThemeMode) => Promise<void>
   updateSettings: (patch: Partial<Settings>) => Promise<void>
@@ -80,6 +82,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   setView: (view) => set({ view }),
 
   setQuery: (query) => set({ query }),
+
+  saveProfile: async (draft) => {
+    const profile = await window.ownwords.saveProfile(draft)
+    set({ profile })
+    return profile
+  },
 
   lookup: async (input, options) => {
     const query = (input ?? get().query).trim()

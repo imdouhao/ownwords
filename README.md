@@ -8,13 +8,17 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 
 ## Status
 
-**Milestone 3 — local voice.** Lookups go through a local [Ollama](https://ollama.com) model
-by default, or any OpenAI-compatible endpoint; every word, example, and sentence explanation
-can now be read aloud by Kokoro running fully on this machine.
+**Milestone 4 — personal profile (in progress).** Lookups go through a local
+[Ollama](https://ollama.com) model by default, or any OpenAI-compatible endpoint; every word,
+example, and sentence explanation can be read aloud by Kokoro. Your profile is now editable,
+and changes flow into new examples.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - Auto-detects a reachable model on first run; Preview is a labelled fallback, not the default face
 - Best / Fast Ollama presets; the chosen model stays warm for 30 minutes
+- Editable, versioned profile: weighted interests, background, goals, and English level
+- Profile changes invalidate cached lookups and offer to refresh the open entry's examples
+- Per-provider model memory, so switching Ollama ↔ cloud restores the last model
 - Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
@@ -25,7 +29,7 @@ can now be read aloud by Kokoro running fully on this machine.
 - History persisted locally
 - Light, dark, and system themes
 
-Next: milestone 4 adds profile editing and memory notes.
+Next: memory notes with approval, then first-run onboarding.
 
 ## Providers
 
@@ -68,6 +72,18 @@ its base URL into Endpoint.
   receives the value back.
 - Lookups are cached in memory. **Regenerate** asks for new examples only and updates that
   cached entry, leaving the definition and everything else as it was.
+- Each provider remembers its last model. Switching between Ollama and a cloud endpoint
+  restores that provider's model instead of resetting it to a default.
+
+## Personalisation
+
+Edit your profile from the sidebar. Interests carry a weight — Mild, Key, or Core — and
+background, goals, and English level all feed the prompt. Saving increments the profile
+version, so cached lookups are not reused. If an entry is already open, the app offers to
+refresh only its examples with the new profile.
+
+Only the profile and memory notes you approve are used. Nothing is inferred silently;
+memory-note proposals are the next part of this milestone.
 
 Local models on modest hardware can take 15–40 seconds for the first answer while the model
 loads. The interface shows which model is working.

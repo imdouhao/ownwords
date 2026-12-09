@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   type HistoryItem,
   type Profile,
+  type ProfileDraft,
   type Settings
 } from '@shared/types'
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '@shared/defaults'
@@ -32,7 +33,14 @@ function normaliseSettings(
   if (!rest.endpoints && typeof baseUrl === 'string' && baseUrl.trim()) {
     endpoints.ollama = baseUrl
   }
-  return { ...DEFAULT_SETTINGS, ...rest, endpoints }
+  const modelByProvider = {
+    ...DEFAULT_SETTINGS.modelByProvider,
+    ...(rest.modelByProvider ?? {})
+  }
+  if (!rest.modelByProvider && rest.provider && rest.model) {
+    modelByProvider[rest.provider] = rest.model
+  }
+  return { ...DEFAULT_SETTINGS, ...rest, endpoints, modelByProvider }
 }
 
 function normalise(loaded: Partial<StoreShape> | null): StoreShape {
@@ -76,8 +84,26 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
   const next: Settings = {
     ...store.settings,
     ...patch,
-    endpoints: { ...store.settings.endpoints, ...(patch.endpoints ?? {}) }
+    endpoints: { ...store.settings.endpoints, ...(patch.endpoints ?? {}) },
+    modelByProvider: {
+      ...store.settings.modelByProvider,
+      ...(patch.modelByProvider ?? {})
+    }
   }
+
+  // Switching provider restores that provider's last model unless a model was
+  // explicitly supplied in the same update.
+  if (
+    patch.provider !== undefined &&
+    patch.provider !== store.settings.provider &&
+    patch.model === undefined
+  ) {
+    next.model = next.modelByProvider[patch.provider] ?? next.model
+  }
+  if (patch.model !== undefined) {
+    next.modelByProvider = { ...next.modelByProvider, [next.provider]: patch.model }
+  }
+
   // An explicit provider choice ends auto-detection; Preview chosen by hand is deliberate.
   if (patch.provider !== undefined && patch.autoProvider === undefined) {
     next.autoProvider = false
@@ -91,9 +117,37 @@ export async function getProfile(): Promise<Profile> {
   return (await load()).profile
 }
 
-export async function saveProfile(patch: Partial<Profile>): Promise<Profile> {
+export async function saveProfileDraft(draft: ProfileDraft): Promise<Profile> {
   const store = await load()
-  store.profile = { ...store.profile, ...patch }
+  const seen = new Set<string>()
+  const interests: Profile['interests'] = []
+  for (const interest of draft.interests) {
+    const label = interest.label.trim().replace(/\s+/g, ' ')
+    if (!label) continue
+    const key = label.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    interests.push({ label, weight: Math.min(3, Math.max(1, Math.round(interest.weight))) })
+    if (interests.length >= 12) break
+  }
+
+  const next = {
+    name: draft.name.trim(),
+    interests,
+    background: draft.background.trim(),
+    goals: draft.goals.trim(),
+    level: draft.level
+  }
+  const current = store.profile
+  const changed =
+    current.name !== next.name ||
+    current.background !== next.background ||
+    current.goals !== next.goals ||
+    current.level !== next.level ||
+    JSON.stringify(current.interests) !== JSON.stringify(next.interests)
+  if (!changed) return current
+
+  store.profile = { ...current, ...next, version: current.version + 1 }
   await flush()
   return store.profile
 }

@@ -17,12 +17,6 @@ const PROVIDERS: { id: ProviderId; label: string; hint: string }[] = [
   { id: 'openai', label: 'OpenAI-compatible', hint: 'OpenAI, OpenRouter, Groq, …' }
 ]
 
-const DEFAULT_MODEL: Record<ProviderId, string> = {
-  mock: 'qwen2.5:7b',
-  ollama: 'qwen2.5:7b',
-  openai: 'gpt-4o-mini'
-}
-
 const OLLAMA_PRESETS = [
   {
     id: 'best',
@@ -198,10 +192,7 @@ export function SettingsView(): React.JSX.Element {
                 onClick={() => {
                   setTest({ phase: 'idle' })
                   if (settings.provider === provider.id) return
-                  void updateSettings({
-                    provider: provider.id,
-                    model: DEFAULT_MODEL[provider.id]
-                  })
+                  void updateSettings({ provider: provider.id })
                 }}
                 className={cn(
                   'rounded-xl border px-3 py-2.5 text-left transition-colors',

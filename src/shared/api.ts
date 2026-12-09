@@ -1,4 +1,4 @@
-import type { AppInfo, Entry, HistoryItem, Profile, Settings } from './types'
+import type { AppInfo, Entry, HistoryItem, Profile, ProfileDraft, Settings } from './types'
 
 export interface ProviderTestResult {
   ok: boolean
@@ -27,6 +27,7 @@ export interface OwnwordsApi {
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<Settings>
   getProfile(): Promise<Profile>
+  saveProfile(draft: ProfileDraft): Promise<Profile>
   getHistory(): Promise<HistoryItem[]>
   clearHistory(): Promise<void>
   setTitleBarTheme(mode: 'dark' | 'light'): Promise<void>
