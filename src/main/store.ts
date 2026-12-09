@@ -73,11 +73,16 @@ export async function getSettings(): Promise<Settings> {
 
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const store = await load()
-  store.settings = {
+  const next: Settings = {
     ...store.settings,
     ...patch,
     endpoints: { ...store.settings.endpoints, ...(patch.endpoints ?? {}) }
   }
+  // An explicit provider choice ends auto-detection; Preview chosen by hand is deliberate.
+  if (patch.provider !== undefined && patch.autoProvider === undefined) {
+    next.autoProvider = false
+  }
+  store.settings = next
   await flush()
   return store.settings
 }

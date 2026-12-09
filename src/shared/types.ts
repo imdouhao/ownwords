@@ -71,6 +71,8 @@ export interface Settings {
   }
   voice: string
   speed: number
+  /** Still unconfigured: probe for a reachable provider on launch. */
+  autoProvider: boolean
 }
 
 export interface Interest {

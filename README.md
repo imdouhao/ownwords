@@ -13,6 +13,7 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 built-in preview provider stays available for trying the interface with no setup.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
+- Auto-detects a reachable model on first run; Preview is a labelled fallback, not the default face
 - Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
@@ -23,6 +24,11 @@ built-in preview provider stays available for trying the interface with no setup
 Next: milestone 3 adds local Kokoro pronunciation.
 
 ## Providers
+
+On first launch Ownwords probes for a reachable Ollama (or a configured OpenAI-compatible
+endpoint) and switches to it automatically. Preview is only the safety net when nothing
+answers, and the interface says so with a "Connect a model" notice. A provider you pick by
+hand in Settings is never overridden.
 
 Pick one in **Settings → Explanation engine**:
 

@@ -8,6 +8,7 @@ export function TitleBar(): React.JSX.Element {
 
   const isMac = appInfo?.platform === 'darwin'
   const isMock = settings.provider === 'mock'
+  const unconfigured = isMock && settings.autoProvider
 
   return (
     <header
@@ -31,15 +32,21 @@ export function TitleBar(): React.JSX.Element {
           type="button"
           onClick={() => setView('settings')}
           className="flex items-center gap-1.5 rounded-full border border-line/70 bg-surface px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:border-line hover:text-ink"
-          title={isMock ? 'Preview mode — nothing leaves this machine' : `Using ${settings.model}`}
+          title={
+            unconfigured
+              ? 'No model connected — open Settings to connect one'
+              : isMock
+                ? 'Preview mode — nothing leaves this machine'
+                : `Using ${settings.model}`
+          }
         >
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
-              isMock ? 'bg-accent' : 'bg-emerald-400'
+              unconfigured ? 'bg-amber-400' : isMock ? 'bg-accent' : 'bg-emerald-400'
             )}
           />
-          {isMock ? 'Preview mode' : settings.model}
+          {unconfigured ? 'Connect a model' : isMock ? 'Preview mode' : settings.model}
         </button>
       </div>
     </header>

@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react'
+import { PlugZap, Settings2 } from 'lucide-react'
 import { SearchBar } from '@/components/SearchBar'
 import { EntryCard } from '@/components/EntryCard'
 import { IdleState } from '@/components/IdleState'
@@ -21,11 +21,33 @@ export function SearchView(): React.JSX.Element {
       ? 'Finding an example…'
       : `Asking ${settings.model}… the first answer can take a while.`
 
+  const unconfigured = settings.provider === 'mock' && settings.autoProvider
+
   return (
     <div className="mx-auto w-full max-w-2xl px-6 pb-24">
       <div className="sticky top-0 z-10 -mx-6 bg-bg/85 px-6 pb-4 pt-5 backdrop-blur-md">
         <SearchBar />
       </div>
+
+      {unconfigured && (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-accent/30 bg-accent-soft/40 p-4">
+          <PlugZap size={15} className="mt-0.5 shrink-0 text-accent" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] font-medium text-ink">You're viewing sample entries</p>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+              No model is connected yet, so lookups return preview samples. Connect Ollama or an
+              OpenAI-compatible API for real explanations.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setView('settings')}
+            className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-[11.5px] text-accent-ink transition-opacity hover:opacity-90"
+          >
+            Connect
+          </button>
+        </div>
+      )}
 
       <div className="pt-2">
         {loading && !regenerating && (

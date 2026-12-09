@@ -9,7 +9,8 @@ export const DEFAULT_SETTINGS: Settings = {
     openai: 'https://api.openai.com/v1'
   },
   voice: 'af_bella',
-  speed: 1
+  speed: 1,
+  autoProvider: true
 }
 
 export const DEFAULT_PROFILE: Profile = {

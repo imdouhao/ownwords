@@ -1,5 +1,6 @@
 import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
+import { autoConfigureProvider } from './autoprovider'
 import { applyInitialTitleBar, registerIpc } from './ipc'
 import * as store from './store'
 
@@ -77,8 +78,9 @@ app.on('second-instance', () => {
   mainWindow.focus()
 })
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (process.platform === 'win32') app.setAppUserModelId('app.ownwords')
+  await autoConfigureProvider()
   createWindow()
 
   nativeTheme.on('updated', () => {
