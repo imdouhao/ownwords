@@ -55,6 +55,15 @@ export type Example = z.infer<typeof ExampleSchema>
 export type Etymology = z.infer<typeof EtymologySchema>
 export type SentenceBreakdown = z.infer<typeof SentenceBreakdownSchema>
 
+export const SavedEntrySchema = z.object({
+  id: z.string(),
+  input: z.string(),
+  entry: EntrySchema,
+  savedAt: z.number()
+})
+
+export type SavedEntry = z.infer<typeof SavedEntrySchema>
+
 export const THEME_MODES = ['dark', 'light', 'system'] as const
 export type ThemeMode = (typeof THEME_MODES)[number]
 

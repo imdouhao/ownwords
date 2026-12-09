@@ -8,10 +8,10 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 
 ## Status
 
-**Milestone 4 — personal setup.** Lookups go through a local [Ollama](https://ollama.com)
-model by default, or any OpenAI-compatible endpoint; every word, example, and sentence
-explanation can be read aloud by Kokoro. First-run setup and the profile editor shape the
-prompt.
+**Milestone 5 — saved words and export.** Lookups go through a local
+[Ollama](https://ollama.com) model by default, or any OpenAI-compatible endpoint; every word,
+example, and sentence explanation can be read aloud by Kokoro. Entries can be bookmarked and
+exported.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - First-run onboarding for interests, level, engine, and voice — skippable and editable later
@@ -22,6 +22,8 @@ prompt.
 - Per-provider model memory, so switching Ollama ↔ cloud restores the last model
 - Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
+- Bookmark any entry; saved snapshots open instantly and work offline
+- Export the saved collection as Markdown or JSON
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
 - Related words, collocations, and idioms are clickable and open their own entry
 - Local Kokoro voice with per-item playback and a 500 MB audio cache
@@ -30,7 +32,7 @@ prompt.
 - History persisted locally
 - Light, dark, and system themes
 
-Next: milestone 5 adds saved words, export, and SQLite persistence.
+Next: milestone 6 adds packaging (AppImage/deb, dmg, nsis).
 
 ## Providers
 
@@ -88,6 +90,20 @@ context too. Saving increments the profile version, so cached lookups are not re
 entry is already open, the app offers to refresh only its examples with the new profile.
 
 Only the profile is used. Nothing is inferred silently.
+
+## Saved and export
+
+Use the bookmark button in an entry header to keep a full snapshot. The **Saved** view opens
+snapshots instantly without another model call, and keeps working offline. Remove entries with
+the trash button.
+
+**Export** writes the saved collection through the native save dialog:
+
+- **Markdown** — readable definitions, examples, nuance, collocations, etymology, related
+  words, and sentence breakdowns.
+- **JSON** — the full `SavedEntry` objects with timestamps and complete entry data.
+
+Exports use the saved snapshots, not a fresh lookup.
 
 Local models on modest hardware can take 15–40 seconds for the first answer while the model
 loads. The interface shows which model is working.
@@ -150,7 +166,9 @@ npm run typecheck  # node + renderer type checks
 src/main/       Electron main process
   index.ts      window, lifecycle, title bar
   ipc.ts        IPC handlers and title bar theming
-  store.ts      JSON store for settings, profile, history, secrets
+  store.ts      JSON store for settings, profile, history, saved entries, secrets
+  export.ts     native save dialog + file writing
+  export-format.ts  Markdown and JSON formatters
   secrets.ts    OS keyring encryption for API keys
   autoprovider.ts  first-run detection of a reachable model
   mock.ts       built-in sample entries
@@ -168,11 +186,14 @@ src/shared/     zod schemas, types, defaults, API contract
 - Explanations and storage happen in the main process; the renderer never sees API keys.
 - Model output is coerced into the entry shape, validated with zod, repaired once when
   needed, and cleaned before it reaches the interface.
-- TTS runs in the renderer, where WebGPU/Web Audio live. Settings, profile, history, secrets,
-  the downloaded voice model, and generated audio live in the Electron user-data folder
-  (`~/.config/ownwords/` on Linux).
+- TTS runs in the renderer, where WebGPU/Web Audio live. Settings, profile, history, saved
+  entries, secrets, the downloaded voice model, and generated audio live in the Electron
+  user-data folder (`~/.config/ownwords/` on Linux).
 
 ## Local data
 
-Everything is local. Removing `ownwords.json` resets settings, profile, history, and saved
+Everything is local. Settings, profile, history, and saved entries live in one
+`ownwords.json` file in the user-data folder; exports go wherever you choose. The JSON store
+keeps v1 free of native modules and is small enough for the data involved; SQLite remains a
+later migration. Removing `ownwords.json` resets settings, profile, history, saved entries, and
 provider keys.

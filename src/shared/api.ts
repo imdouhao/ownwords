@@ -4,8 +4,17 @@ import type {
   HistoryItem,
   Profile,
   ProfileDraft,
+  SavedEntry,
   Settings
 } from './types'
+
+export type ExportFormat = 'markdown' | 'json'
+
+export interface ExportResult {
+  ok: boolean
+  canceled?: boolean
+  path?: string
+}
 
 export interface ProviderTestResult {
   ok: boolean
@@ -35,6 +44,10 @@ export interface OwnwordsApi {
   saveSettings(patch: Partial<Settings>): Promise<Settings>
   getProfile(): Promise<Profile>
   saveProfile(draft: ProfileDraft): Promise<Profile>
+  getSaved(): Promise<SavedEntry[]>
+  saveEntry(input: string, entry: Entry): Promise<SavedEntry[]>
+  removeSaved(id: string): Promise<SavedEntry[]>
+  exportSaved(format: ExportFormat): Promise<ExportResult>
   getHistory(): Promise<HistoryItem[]>
   clearHistory(): Promise<void>
   setTitleBarTheme(mode: 'dark' | 'light'): Promise<void>

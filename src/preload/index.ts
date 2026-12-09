@@ -1,5 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  ExportFormat,
+  ExportResult,
   LookupOptions,
   OwnwordsApi,
   ProviderTestResult,
@@ -12,6 +14,7 @@ import type {
   HistoryItem,
   Profile,
   ProfileDraft,
+  SavedEntry,
   Settings
 } from '@shared/types'
 
@@ -26,6 +29,13 @@ const api: OwnwordsApi = {
   getProfile: () => ipcRenderer.invoke('profile:get') as Promise<Profile>,
   saveProfile: (draft: ProfileDraft) =>
     ipcRenderer.invoke('profile:save', draft) as Promise<Profile>,
+  getSaved: () => ipcRenderer.invoke('saved:list') as Promise<SavedEntry[]>,
+  saveEntry: (input: string, entry: Entry) =>
+    ipcRenderer.invoke('saved:add', input, entry) as Promise<SavedEntry[]>,
+  removeSaved: (id: string) =>
+    ipcRenderer.invoke('saved:remove', id) as Promise<SavedEntry[]>,
+  exportSaved: (format: ExportFormat) =>
+    ipcRenderer.invoke('saved:export', format) as Promise<ExportResult>,
   getHistory: () => ipcRenderer.invoke('history:list') as Promise<HistoryItem[]>,
   clearHistory: () => ipcRenderer.invoke('history:clear') as Promise<void>,
   setTitleBarTheme: (mode: 'dark' | 'light') =>

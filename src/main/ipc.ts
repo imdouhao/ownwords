@@ -7,13 +7,16 @@ import type {
   ProfileDraft,
   Settings
 } from '@shared/types'
-import { ProfileDraftSchema } from '@shared/types'
+import { EntrySchema, ProfileDraftSchema } from '@shared/types'
 import type {
+  ExportFormat,
+  ExportResult,
   LookupOptions,
   ProviderTestResult,
   SaveSecretResult,
   SecretStatus
 } from '@shared/api'
+import { exportSaved } from './export'
 import { runLookup, regenerateExamples } from './lookup/service'
 import { createProvider } from './providers'
 import { unloadOllamaModels } from './providers/ollama'
@@ -123,6 +126,33 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     }
     return store.saveProfileDraft(parsed.data)
   })
+
+  ipcMain.handle('saved:list', async () => store.getSaved())
+
+  ipcMain.handle('saved:add', async (_event, input: string, entry: Entry) => {
+    const parsed = EntrySchema.safeParse(entry)
+    if (!parsed.success) throw new Error('That entry could not be saved.')
+    const display = String(input ?? '').trim().slice(0, 500) || parsed.data.headword
+    if (!display) throw new Error('Nothing to save.')
+    return store.saveEntry(display, parsed.data)
+  })
+
+  ipcMain.handle('saved:remove', async (_event, id: string) => {
+    if (typeof id !== 'string' || !id) throw new Error('Unknown saved entry.')
+    return store.removeSaved(id)
+  })
+
+  ipcMain.handle(
+    'saved:export',
+    async (_event, format: ExportFormat): Promise<ExportResult> => {
+      if (format !== 'markdown' && format !== 'json') {
+        throw new Error('Unknown export format.')
+      }
+      const saved = await store.getSaved()
+      if (saved.length === 0) throw new Error('There is nothing saved to export.')
+      return exportSaved(getWindow(), saved, format)
+    }
+  )
 
   ipcMain.handle('history:list', async (): Promise<HistoryItem[]> => store.getHistory())
 

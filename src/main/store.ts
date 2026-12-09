@@ -2,9 +2,12 @@ import { app } from 'electron'
 import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import {
+  SavedEntrySchema,
+  type Entry,
   type HistoryItem,
   type Profile,
   type ProfileDraft,
+  type SavedEntry,
   type Settings
 } from '@shared/types'
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '@shared/defaults'
@@ -14,10 +17,12 @@ interface StoreShape {
   settings: Settings
   profile: Profile
   history: HistoryItem[]
+  saved: SavedEntry[]
   secrets: Record<string, StoredSecret>
 }
 
 const MAX_HISTORY = 200
+const MAX_SAVED = 500
 
 let cache: StoreShape | null = null
 
@@ -53,6 +58,12 @@ function normalise(loaded: Partial<StoreShape> | null): StoreShape {
     settings,
     profile: { ...DEFAULT_PROFILE, ...(loaded?.profile ?? {}) },
     history: Array.isArray(loaded?.history) ? loaded!.history : [],
+    saved: Array.isArray(loaded?.saved)
+      ? loaded.saved.flatMap((item) => {
+          const parsed = SavedEntrySchema.safeParse(item)
+          return parsed.success ? [parsed.data] : []
+        })
+      : [],
     secrets:
       loaded?.secrets && typeof loaded.secrets === 'object' && !Array.isArray(loaded.secrets)
         ? loaded.secrets
@@ -173,6 +184,35 @@ export async function clearHistory(): Promise<void> {
   const store = await load()
   store.history = []
   await flush()
+}
+
+export async function getSaved(): Promise<SavedEntry[]> {
+  return (await load()).saved
+}
+
+export async function saveEntry(input: string, entry: Entry): Promise<SavedEntry[]> {
+  const store = await load()
+  const display = input.trim() || entry.headword.trim()
+  if (!display) return store.saved
+  const id = display.toLowerCase()
+  const item: SavedEntry = {
+    id,
+    input: display,
+    entry,
+    savedAt: Date.now()
+  }
+  store.saved = [item, ...store.saved.filter((saved) => saved.id !== id)].slice(0, MAX_SAVED)
+  await flush()
+  return store.saved
+}
+
+export async function removeSaved(id: string): Promise<SavedEntry[]> {
+  const store = await load()
+  const next = store.saved.filter((item) => item.id !== id)
+  if (next.length === store.saved.length) return store.saved
+  store.saved = next
+  await flush()
+  return store.saved
 }
 
 export async function getSecret(name: string): Promise<StoredSecret | undefined> {

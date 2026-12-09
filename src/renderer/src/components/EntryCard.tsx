@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Bookmark, BookmarkCheck, ChevronRight, RefreshCw, Sparkles } from 'lucide-react'
 import type { Entry } from '@shared/types'
 import { SpeakButton } from '@/components/SpeakButton'
 import { useAppStore } from '@/store/useAppStore'
@@ -60,7 +60,33 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
   const regenerate = useAppStore((state) => state.regenerate)
   const lookup = useAppStore((state) => state.lookup)
   const loading = useAppStore((state) => state.loading)
+  const saved = useAppStore((state) => state.saved)
+  const saveEntry = useAppStore((state) => state.saveEntry)
+  const removeSaved = useAppStore((state) => state.removeSaved)
+  const query = useAppStore((state) => state.query)
+  const showToast = useAppStore((state) => state.showToast)
   const isSentence = entry.kind === 'sentence' && entry.sentence
+
+  const queryKey = (query.trim() || entry.headword).toLowerCase()
+  const savedItem =
+    saved.find((item) => item.id === queryKey) ??
+    saved.find(
+      (item) =>
+        item.entry.headword.toLowerCase() === entry.headword.toLowerCase() &&
+        item.entry.kind === entry.kind
+    )
+
+  const toggleSave = async (): Promise<void> => {
+    try {
+      if (savedItem) {
+        await removeSaved(savedItem.id)
+      } else {
+        await saveEntry(query.trim() || entry.headword, entry)
+      }
+    } catch {
+      showToast('Could not update saved words.')
+    }
+  }
 
   return (
     <article className="animate-fade-up rounded-3xl border border-line bg-surface p-7 shadow-[0_1px_0_rgba(255,255,255,0.03),0_18px_50px_-30px_rgba(0,0,0,0.8)]">
@@ -81,7 +107,21 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
         {entry.senses[0]?.register && (
           <span className="text-[11px] text-faint">{entry.senses[0].register}</span>
         )}
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void toggleSave()}
+            title={savedItem ? 'Saved — click to remove' : 'Save this entry'}
+            aria-label={savedItem ? 'Remove from saved' : 'Save entry'}
+            className={cn(
+              'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors',
+              savedItem
+                ? 'border-accent/40 bg-accent-soft text-accent'
+                : 'border-line/80 text-muted hover:border-accent/50 hover:bg-accent-soft hover:text-accent'
+            )}
+          >
+            {savedItem ? <BookmarkCheck size={15} /> : <Bookmark size={15} />}
+          </button>
           <SpeakButton text={entry.headword} className="h-9 w-9" />
         </div>
       </div>

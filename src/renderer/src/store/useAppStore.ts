@@ -5,10 +5,11 @@ import type {
   HistoryItem,
   Profile,
   ProfileDraft,
+  SavedEntry,
   Settings,
   ThemeMode
 } from '@shared/types'
-import type { LookupOptions, SecretStatus } from '@shared/api'
+import type { ExportFormat, ExportResult, LookupOptions, SecretStatus } from '@shared/api'
 import { DEFAULT_SETTINGS } from '@shared/defaults'
 import { applyTheme } from '@/lib/theme'
 
@@ -26,6 +27,7 @@ interface AppState {
   regenerating: boolean
   error: string | null
   history: HistoryItem[]
+  saved: SavedEntry[]
   toast: string | null
   hydrated: boolean
 
@@ -35,6 +37,10 @@ interface AppState {
   lookup: (input?: string, options?: LookupOptions) => Promise<void>
   regenerate: () => Promise<void>
   saveProfile: (draft: ProfileDraft) => Promise<Profile>
+  saveEntry: (input: string, entry: Entry) => Promise<SavedEntry[]>
+  removeSaved: (id: string) => Promise<SavedEntry[]>
+  openSaved: (id: string) => void
+  exportSaved: (format: ExportFormat) => Promise<ExportResult>
   clear: () => void
   setTheme: (theme: ThemeMode) => Promise<void>
   updateSettings: (patch: Partial<Settings>) => Promise<void>
@@ -64,18 +70,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   regenerating: false,
   error: null,
   history: [],
+  saved: [],
   toast: null,
   hydrated: false,
 
   hydrate: async () => {
-    const [settings, profile, history, appInfo, secretStatus] = await Promise.all([
+    const [settings, profile, history, saved, appInfo, secretStatus] = await Promise.all([
       window.ownwords.getSettings(),
       window.ownwords.getProfile(),
       window.ownwords.getHistory(),
+      window.ownwords.getSaved(),
       window.ownwords.getAppInfo(),
       window.ownwords.getSecretStatus()
     ])
-    set({ settings, profile, history, appInfo, secretStatus, hydrated: true })
+    set({ settings, profile, history, saved, appInfo, secretStatus, hydrated: true })
     applyTheme(settings.theme)
   },
 
@@ -87,6 +95,44 @@ export const useAppStore = create<AppState>((set, get) => ({
     const profile = await window.ownwords.saveProfile(draft)
     set({ profile })
     return profile
+  },
+
+  saveEntry: async (input, entry) => {
+    const saved = await window.ownwords.saveEntry(input, entry)
+    set({ saved })
+    get().showToast('Saved')
+    return saved
+  },
+
+  removeSaved: async (id) => {
+    const saved = await window.ownwords.removeSaved(id)
+    set({ saved })
+    get().showToast('Removed from saved')
+    return saved
+  },
+
+  openSaved: (id) => {
+    const item = get().saved.find((entry) => entry.id === id)
+    if (!item) return
+    set({
+      entry: item.entry,
+      query: item.input,
+      view: 'search',
+      error: null,
+      loading: false,
+      regenerating: false
+    })
+  },
+
+  exportSaved: async (format) => {
+    try {
+      const result = await window.ownwords.exportSaved(format)
+      if (result.ok && result.path) get().showToast(`Exported to ${result.path}`)
+      return result
+    } catch (error) {
+      get().showToast(friendlyError(error) || 'Export failed.')
+      return { ok: false }
+    }
   },
 
   lookup: async (input, options) => {
