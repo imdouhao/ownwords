@@ -52,9 +52,11 @@ const DASHSCOPE_REGIONS = [
 ] as const
 
 const QWEN_MODELS = [
+  { id: 'qwen3.8-flash', label: 'Qwen 3.8 Flash', hint: 'fastest' },
+  { id: 'qwen3.8-max', label: 'Qwen 3.8 Max', hint: 'best quality' },
   { id: 'qwen-plus', label: 'Qwen Plus', hint: 'balanced' },
-  { id: 'qwen-turbo', label: 'Qwen Turbo', hint: 'fastest' },
-  { id: 'qwen-max', label: 'Qwen Max', hint: 'best quality' }
+  { id: 'qwen-turbo', label: 'Qwen Turbo', hint: 'fast' },
+  { id: 'qwen-max', label: 'Qwen Max', hint: 'strong' }
 ] as const
 
 const VOICES = [

@@ -288,6 +288,13 @@ export function parseCandidate(raw: string, input: string): Entry | string {
     }
   }
 
+  // Some models wrap the single entry in an array; take the first object.
+  if (Array.isArray(value)) {
+    const first = value.find(isRecord)
+    if (!first) return 'the answer was JSON but not an object.'
+    value = first
+  }
+
   if (!isRecord(value)) return 'the answer was JSON but not an object.'
 
   const candidate = coerce(value, input)

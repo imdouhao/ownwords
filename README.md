@@ -41,11 +41,13 @@ Pick one in **Settings → Explanation engine**:
 | Preview | none | Built-in sample entries, no network or model. |
 | Ollama | `http://localhost:11434` | Local models. Pull one first, e.g. `ollama pull qwen2.5:7b`. |
 | OpenAI-compatible | `https://api.openai.com/v1` | OpenAI, OpenRouter, Groq, LM Studio, and friends. |
-| Alibaba DashScope | `https://dashscope.aliyuncs.com/compatible-mode/v1` (China) or `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` (International) | Qwen models: `qwen-plus`, `qwen-turbo`, `qwen-max`. |
+| Alibaba DashScope | `https://dashscope.aliyuncs.com/compatible-mode/v1` (China) or `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` (International) | Qwen models: `qwen3.8-flash`, `qwen3.8-max`, `qwen-plus`, `qwen-turbo`, `qwen-max`. |
 
 For DashScope, choose **OpenAI-compatible**, then use the **Alibaba DashScope** quick setup in
-Settings: pick China or International, pick a Qwen model, and paste your API key. `qwen-plus`
-is the balanced default; `qwen-turbo` is the fastest; `qwen-max` is the strongest.
+Settings: pick China or International, pick a Qwen model, and paste your API key. `qwen3.8-flash`
+is the fastest and works well for the entry schema; `qwen3.8-max` is stronger but slower.
+`qwen-plus` is the balanced public model. A custom token-plan gateway can be used by pasting
+its base URL into Endpoint.
 
 - **Test connection** checks the endpoint and, for Ollama, whether the selected model is
   installed.
@@ -56,6 +58,9 @@ is the balanced default; `qwen-turbo` is the fastest; `qwen-max` is the stronges
   of paying the 4–6 s reload after a pause.
 - Switching models or providers unloads the previous Ollama model. Otherwise a small GPU can
   end up with both resident, pushing the new one partly onto CPU and making it much slower.
+- For Qwen models, requests include `enable_thinking: false`. Without it, Qwen 3.8 spends
+  thousands of reasoning tokens before producing the JSON. If an endpoint rejects the flag,
+  the provider retries without it (and then without JSON mode) automatically.
 - The API key is encrypted through your OS keyring when one is available (libsecret on
   Linux). Otherwise it is stored in the app config, and the interface says so.
 - Keys live only in the Electron user-data folder (`~/.config/ownwords/` on Linux), never in

@@ -11,6 +11,14 @@ import {
 const REQUEST_TIMEOUT = 120_000
 const TEST_TIMEOUT = 15_000
 
+function isAlibabaEndpoint(url: string): boolean {
+  try {
+    return /(^|\.)aliyuncs\.com$/i.test(new URL(url).host)
+  } catch {
+    return false
+  }
+}
+
 interface ChatResponse {
   choices?: { message?: { content?: string } }[]
 }
@@ -51,13 +59,30 @@ export function createOpenAiProvider(
 
     async complete(messages: ChatMessage[], options?: CompletionOptions): Promise<string> {
       const base = { model, messages, temperature: options?.temperature ?? 0.4 }
-      let response = await request({ ...base, response_format: { type: 'json_object' } }, REQUEST_TIMEOUT)
+      const attempts: Record<string, unknown>[] = []
 
-      // Some compatible endpoints reject response_format; retry without it.
-      if (response.status === 400) {
-        await response.text().catch(() => '')
-        response = await request(base, REQUEST_TIMEOUT)
+      // Alibaba's Qwen models accept a thinking toggle. Without it, Qwen 3.8
+      // burns thousands of reasoning tokens before producing the JSON. Match
+      // by model name so custom token-plan gateways also get the fast path.
+      const disablesThinking = isAlibabaEndpoint(baseUrl) || /^qwen/i.test(model)
+      if (disablesThinking) {
+        attempts.push({
+          ...base,
+          response_format: { type: 'json_object' },
+          enable_thinking: false
+        })
       }
+      // Other compatible endpoints may reject response_format or thinking flags.
+      attempts.push({ ...base, response_format: { type: 'json_object' } })
+      attempts.push(base)
+
+      let response: Response | null = null
+      for (const body of attempts) {
+        response = await request(body, REQUEST_TIMEOUT)
+        if (response.status !== 400) break
+        await response.text().catch(() => '')
+      }
+      if (!response) throw new ProviderError('The provider did not return a response.')
 
       if (!response.ok) {
         const detail = await readErrorBody(response)
