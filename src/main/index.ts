@@ -1,0 +1,95 @@
+import { app, BrowserWindow, nativeTheme, shell } from 'electron'
+import { join } from 'node:path'
+import { applyInitialTitleBar, registerIpc } from './ipc'
+import * as store from './store'
+
+if (!app.isPackaged) {
+  app.commandLine.appendSwitch('remote-debugging-port', '9222')
+}
+
+let mainWindow: BrowserWindow | null = null
+
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) {
+  app.quit()
+}
+
+app.setName('Ownwords')
+
+function createWindow(): void {
+  mainWindow = new BrowserWindow({
+    width: 1180,
+    height: 820,
+    minWidth: 900,
+    minHeight: 620,
+    show: false,
+    backgroundColor: '#0b0c0f',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    trafficLightPosition: { x: 18, y: 16 },
+    webPreferences: {
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  })
+
+  mainWindow.on('ready-to-show', () => {
+    mainWindow?.show()
+  })
+
+  mainWindow.on('closed', () => {
+    mainWindow = null
+  })
+
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  mainWindow.webContents.on('before-input-event', (_event, input) => {
+    if (input.type === 'keyDown' && input.key === 'F12') {
+      mainWindow?.webContents.toggleDevTools()
+    }
+  })
+
+  if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
+    void mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+  }
+
+  void store.getSettings().then((settings) => {
+    if (!mainWindow) return
+    applyInitialTitleBar(mainWindow, settings.theme)
+  })
+}
+
+registerIpc(() => mainWindow)
+
+app.on('second-instance', () => {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.focus()
+})
+
+app.whenReady().then(() => {
+  if (process.platform === 'win32') app.setAppUserModelId('app.ownwords')
+  createWindow()
+
+  nativeTheme.on('updated', () => {
+    void store.getSettings().then((settings) => {
+      if (settings.theme === 'system' && mainWindow) {
+        applyInitialTitleBar(mainWindow, 'system')
+      }
+    })
+  })
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})

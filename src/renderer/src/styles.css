@@ -1,0 +1,150 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+}
+
+:root,
+:root[data-theme='dark'] {
+  --bg: #0b0c0f;
+  --surface: #121419;
+  --elevated: #181b22;
+  --line: #23262f;
+  --ink: #eceef3;
+  --muted: #9aa1b2;
+  --faint: #6b7180;
+  --accent: #e0b374;
+  --accent-ink: #2a1c06;
+  --accent-soft: rgba(224, 179, 116, 0.12);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f7f5f0;
+  --surface: #fffdf9;
+  --elevated: #f0ece3;
+  --line: #e3ded2;
+  --ink: #1b1a17;
+  --muted: #5f5b52;
+  --faint: #8b857a;
+  --accent: #9a5b13;
+  --accent-ink: #fff8ee;
+  --accent-soft: rgba(154, 91, 19, 0.09);
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow: hidden;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border: 3px solid var(--bg);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--faint);
+  }
+}
+
+@utility drag-region {
+  -webkit-app-region: drag;
+}
+
+@utility no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@keyframes ow-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ow-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes ow-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fade-up {
+  animation: ow-fade-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.shimmer {
+  background-image: linear-gradient(
+    100deg,
+    var(--elevated) 20%,
+    color-mix(in oklab, var(--elevated) 60%, var(--line)) 40%,
+    var(--elevated) 60%
+  );
+  background-size: 200% 100%;
+  animation: ow-shimmer 1.6s linear infinite;
+}
+
+.toast-in {
+  animation: ow-toast-in 0.22s ease-out both;
+}

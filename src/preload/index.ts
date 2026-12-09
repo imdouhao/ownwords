@@ -1,0 +1,18 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { OwnwordsApi } from '@shared/api'
+import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/types'
+
+const api: OwnwordsApi = {
+  lookup: (input: string) => ipcRenderer.invoke('lookup:run', input) as Promise<Entry>,
+  getSettings: () => ipcRenderer.invoke('settings:get') as Promise<Settings>,
+  saveSettings: (patch: Partial<Settings>) =>
+    ipcRenderer.invoke('settings:save', patch) as Promise<Settings>,
+  getProfile: () => ipcRenderer.invoke('profile:get') as Promise<Profile>,
+  getHistory: () => ipcRenderer.invoke('history:list') as Promise<HistoryItem[]>,
+  clearHistory: () => ipcRenderer.invoke('history:clear') as Promise<void>,
+  setTitleBarTheme: (mode: 'dark' | 'light') =>
+    ipcRenderer.invoke('theme:titlebar', mode) as Promise<void>,
+  getAppInfo: () => ipcRenderer.invoke('app:info') as Promise<AppInfo>
+}
+
+contextBridge.exposeInMainWorld('ownwords', api)
