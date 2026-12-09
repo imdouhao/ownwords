@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { PlugZap, Settings2 } from 'lucide-react'
 import { SearchBar } from '@/components/SearchBar'
 import { EntryCard } from '@/components/EntryCard'
 import { IdleState } from '@/components/IdleState'
 import { SkeletonCard } from '@/components/SkeletonCard'
 import { useAppStore } from '@/store/useAppStore'
+import { useTtsStore } from '@/store/useTtsStore'
 import { cn } from '@/lib/utils'
 
 export function SearchView(): React.JSX.Element {
@@ -15,6 +17,15 @@ export function SearchView(): React.JSX.Element {
   const query = useAppStore((state) => state.query)
   const settings = useAppStore((state) => state.settings)
   const setView = useAppStore((state) => state.setView)
+  const ttsStatus = useTtsStore((state) => state.status)
+
+  // If the voice model is already downloaded, warm it while the reader is
+  // looking at the entry, so the first play button doesn't pay init cost.
+  useEffect(() => {
+    if (entry && ttsStatus === 'ready' && !useTtsStore.getState().loaded) {
+      void useTtsStore.getState().preload()
+    }
+  }, [entry, ttsStatus])
 
   const loadingLabel =
     settings.provider === 'mock'

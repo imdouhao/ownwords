@@ -71,9 +71,27 @@ async function pickDevice(): Promise<TtsDevice> {
     const gpu = (navigator as unknown as {
       gpu?: { requestAdapter: () => Promise<unknown> }
     }).gpu
-    if (gpu && (await gpu.requestAdapter())) return 'webgpu'
+    if (!gpu) return 'wasm'
+
+    const adapter = (await gpu.requestAdapter()) as {
+      info?: { vendor?: string; architecture?: string; description?: string }
+      isFallbackAdapter?: boolean
+    } | null
+    if (!adapter) return 'wasm'
+
+    const info = adapter.info
+    const vendor = (info?.vendor ?? '').toLowerCase()
+    const architecture = (info?.architecture ?? '').toLowerCase()
+    const description = (info?.description ?? '').toLowerCase()
+    const software =
+      vendor === 'google' ||
+      architecture.includes('swiftshader') ||
+      description.includes('swiftshader') ||
+      description.includes('software')
+    if (software || adapter.isFallbackAdapter) return 'wasm'
+    return 'webgpu'
   } catch {
-    // No usable adapter.
+    // No usable hardware adapter.
   }
   return 'wasm'
 }

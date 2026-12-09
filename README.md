@@ -18,6 +18,7 @@ can now be read aloud by Kokoro running fully on this machine.
 - Personalised examples shaped by your profile
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
 - Local Kokoro voice with per-item playback and a 500 MB audio cache
+- GPU-accelerated voice when WebGPU is available, with a WASM fallback
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes
@@ -53,19 +54,24 @@ loads. The interface shows which model is working.
 ## Voice
 
 Kokoro runs inside the renderer through `kokoro-js` and `onnxruntime-web`. WebGPU (`fp32`) is
-preferred when an adapter is available; otherwise it falls back to WASM (`q8`).
+preferred when a hardware adapter is available; otherwise it falls back to WASM (`q8`).
 
+- WebGPU is enabled explicitly on Linux (`--enable-unsafe-webgpu --enable-features=Vulkan`),
+  where Chromium keeps it behind a flag. Software SwiftShader adapters are rejected, so a
+  machine without real GPU support gets the (slower) WASM path instead.
 - The voice model downloads once — on the first play, or from **Settings → Voice → Download
-  voice** — with progress shown. `q8` is about 92 MB; the WebGPU `fp32` build is about 326 MB.
+  voice** — with progress shown. The WebGPU `fp32` model is about 326 MB; the WASM `q8` model
+  is about 92 MB.
+- On the current NVIDIA GPU, fresh speech takes roughly 0.2–1.5 s depending on length, and
+  cached replay is about 0.1 s. The first inference after launch pays a one-off shader
+  warm-up; opening an entry preloads the model in the background to hide it. On the WASM
+  fallback, expect several seconds per clip.
 - Play buttons sit on the headword, every example, and each sentence explanation block.
   `Space` plays the current headword; `Esc` stops playback.
 - Generated audio is cached in the app's storage, capped at 500 MB, so replays start instantly.
 - After the first download everything works offline. The ONNX Runtime WASM assets are served
   locally (`src/renderer/public/ort`), and `scripts/copy-ort.mjs` keeps them in sync with
   `onnxruntime-web` before `dev`, `build`, `start`, and on `install`.
-
-WASM synthesis is CPU-bound: expect a few seconds for a short sentence on a modest laptop.
-WebGPU, when available, is substantially faster.
 
 ## Requirements
 

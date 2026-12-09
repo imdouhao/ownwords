@@ -10,6 +10,10 @@ if (!app.isPackaged) {
 
 if (process.platform === 'linux') {
   app.commandLine.appendSwitch('password-store', 'gnome-libsecret')
+  // Chromium keeps WebGPU behind a flag on Linux; without it WebGPU silently
+  // falls back to WASM and Kokoro is several times slower.
+  app.commandLine.appendSwitch('enable-unsafe-webgpu')
+  app.commandLine.appendSwitch('enable-features', 'Vulkan')
 }
 
 let mainWindow: BrowserWindow | null = null
