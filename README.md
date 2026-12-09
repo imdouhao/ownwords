@@ -8,10 +8,10 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 
 ## Status
 
-**Milestone 5 — saved words and export.** Lookups go through a local
+**Milestone 6 — packaging.** Lookups go through a local
 [Ollama](https://ollama.com) model by default, or any OpenAI-compatible endpoint; every word,
 example, and sentence explanation can be read aloud by Kokoro. Entries can be bookmarked and
-exported.
+exported, and the app now builds into desktop packages.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - First-run onboarding for interests, level, engine, and voice — skippable and editable later
@@ -31,8 +31,10 @@ exported.
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes
+- Linux AppImage/deb packages; NSIS and DMG targets configured
 
-Next: milestone 6 adds packaging (AppImage/deb, dmg, nsis).
+The v1 feature set is complete. Next: release polish such as signing, auto-update, and final
+UX passes.
 
 ## Providers
 
@@ -158,7 +160,23 @@ Other scripts:
 npm run build      # typecheck + production build into out/
 npm start          # preview the production build
 npm run typecheck  # node + renderer type checks
+
+npm run pack       # unpacked app in release/ for a quick check
+npm run dist:linux # AppImage + deb into release/
+npm run dist:win   # NSIS installer (build on Windows)
+npm run dist:mac   # DMG (build on macOS)
 ```
+
+Linux artifacts:
+
+```text
+release/Ownwords-<version>-x86_64.AppImage
+release/Ownwords-<version>-amd64.deb
+```
+
+Packaging config and icons live in `electron-builder.yml` and `build/`. The packaged app
+keeps the ONNX Runtime WASM assets unpacked from the asar so local voice still works offline.
+Build Windows and macOS artifacts on their target platforms.
 
 ## How it fits together
 
@@ -181,6 +199,8 @@ src/renderer/   React + Tailwind interface
   store/useTtsStore.ts  playback state and progress
   public/ort/   local ONNX Runtime WASM assets (generated, gitignored)
 src/shared/     zod schemas, types, defaults, API contract
+build/          app icons for packaging
+electron-builder.yml  Linux/Windows/macOS targets
 ```
 
 - Explanations and storage happen in the main process; the renderer never sees API keys.
