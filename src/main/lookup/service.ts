@@ -1,12 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import type { LookupOptions } from '@shared/api'
-import type { Entry, HistoryItem } from '@shared/types'
+import { EntrySchema, type Entry, type HistoryItem, type Profile, type Settings } from '@shared/types'
 import { mockLookup } from '../mock'
 import { createProvider } from '../providers'
 import { openSecret } from '../secrets'
 import * as store from '../store'
-import { parseEntry } from './parse'
-import { buildMessages, buildRepairMessages } from './prompt'
+import { parseEntry, parseExamples } from './parse'
+import {
+  buildExampleMessages,
+  buildExampleRepairMessages,
+  buildMessages,
+  buildRepairMessages
+} from './prompt'
 
 const cache = new Map<string, Entry>()
 const MAX_CACHE = 60
@@ -22,6 +27,32 @@ function cleanAvoidedExamples(value: string[] | undefined): string[] {
     .slice(0, MAX_AVOIDED_EXAMPLES)
 }
 
+function cacheKeyFor(settings: Settings, profile: Profile, input: string): string {
+  return [
+    settings.provider,
+    settings.model,
+    profile.version,
+    profile.level,
+    input.toLowerCase()
+  ].join('|')
+}
+
+function remember(key: string, entry: Entry): void {
+  cache.set(key, entry)
+  if (cache.size > MAX_CACHE) {
+    const oldest = cache.keys().next().value
+    if (oldest) cache.delete(oldest)
+  }
+}
+
+async function providerFor(settings: Settings) {
+  const apiKey =
+    settings.provider === 'openai'
+      ? await openSecret(await store.getSecret('openai'))
+      : undefined
+  return createProvider(settings, apiKey)
+}
+
 export async function runLookup(rawInput: string, options: LookupOptions = {}): Promise<Entry> {
   const input = String(rawInput ?? '').trim().slice(0, 500)
   if (!input) throw new Error('Type a word, phrase, or sentence first.')
@@ -35,22 +66,12 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
     store.getHistory()
   ])
 
-  const apiKey =
-    settings.provider === 'openai'
-      ? await openSecret(await store.getSecret('openai'))
-      : undefined
-  const cacheKey = [
-    settings.provider,
-    settings.model,
-    profile.version,
-    profile.level,
-    input.toLowerCase()
-  ].join('|')
+  const provider = await providerFor(settings)
+  const key = cacheKeyFor(settings, profile, input)
 
-  let entry = force ? undefined : cache.get(cacheKey)
+  let entry = force ? undefined : cache.get(key)
 
   if (!entry) {
-    const provider = createProvider(settings, apiKey)
     if (!provider) {
       await wait(280 + Math.random() * 200)
       entry = mockLookup(input, avoidExamples)
@@ -69,11 +90,7 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
       )
     }
 
-    cache.set(cacheKey, entry)
-    if (cache.size > MAX_CACHE) {
-      const oldest = cache.keys().next().value
-      if (oldest) cache.delete(oldest)
-    }
+    remember(key, entry)
   }
 
   const item: HistoryItem = {
@@ -86,4 +103,42 @@ export async function runLookup(rawInput: string, options: LookupOptions = {}): 
   await store.recordHistory(item)
 
   return entry
+}
+
+/**
+ * Refresh only the example sentences. Every other field comes from the entry
+ * already on screen, so a regenerated card never changes its definition.
+ */
+export async function regenerateExamples(rawInput: string, current: Entry): Promise<Entry> {
+  const parsed = EntrySchema.safeParse(current)
+  if (!parsed.success) {
+    throw new Error('The current entry could not be refreshed. Run the lookup again.')
+  }
+  const entry = parsed.data
+  if (entry.kind === 'sentence' || entry.examples.length === 0) return entry
+
+  const input = String(rawInput ?? '').trim().slice(0, 500) || entry.headword
+  const avoidExamples = entry.examples.map((example) => example.text).slice(0, MAX_AVOIDED_EXAMPLES)
+
+  const [settings, profile] = await Promise.all([store.getSettings(), store.getProfile()])
+  const provider = await providerFor(settings)
+
+  let examples: Entry['examples']
+  if (!provider) {
+    await wait(280 + Math.random() * 200)
+    examples = mockLookup(input, avoidExamples).examples
+  } else {
+    const messages = buildExampleMessages(input, entry, profile, avoidExamples)
+    const completion = { temperature: 0.85 }
+    const raw = await provider.complete(messages, completion)
+    examples = await parseExamples(raw, avoidExamples, (problems) =>
+      provider.complete(buildExampleRepairMessages(messages, raw, problems), completion)
+    )
+  }
+
+  if (examples.length === 0) return entry
+
+  const updated: Entry = { ...entry, examples: examples.slice(0, 4) }
+  remember(cacheKeyFor(settings, profile, input), updated)
+  return updated
 }

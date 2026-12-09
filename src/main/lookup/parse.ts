@@ -322,3 +322,82 @@ export async function parseEntry(
     `The model's answer still was not usable (${second}). Try again, or pick a stronger model in Settings.`
   )
 }
+
+function normaliseExample(value: unknown): CandidateExample | null {
+  if (typeof value === 'string') return { text: value, why: null, translation: null }
+  if (!isRecord(value)) return null
+  const text = asText(value.text) || asText(value.sentence) || asText(value.example)
+  if (!text) return null
+  return { text, why: value.why ?? null, translation: null }
+}
+
+export function parseExampleCandidate(
+  raw: string,
+  avoidExamples: string[]
+): Entry['examples'] | string {
+  let value: unknown
+  try {
+    value = JSON.parse(raw.trim())
+  } catch {
+    const text = raw.trim()
+    const objectStart = text.indexOf('{')
+    const objectEnd = text.lastIndexOf('}')
+    const arrayStart = text.indexOf('[')
+    const arrayEnd = text.lastIndexOf(']')
+    try {
+      if (arrayStart !== -1 && (objectStart === -1 || arrayStart < objectStart)) {
+        value = JSON.parse(text.slice(arrayStart, arrayEnd + 1))
+      } else if (objectStart !== -1 && objectEnd > objectStart) {
+        value = JSON.parse(text.slice(objectStart, objectEnd + 1))
+      } else {
+        return 'the answer was not valid JSON.'
+      }
+    } catch {
+      return 'the answer was not valid JSON.'
+    }
+  }
+
+  const list = Array.isArray(value)
+    ? value
+    : isRecord(value)
+      ? Array.isArray(value.examples)
+        ? value.examples
+        : Array.isArray(value.example)
+          ? value.example
+          : null
+      : null
+  if (!list) return 'the answer did not contain an examples array.'
+
+  const avoid = new Set(avoidExamples.map((text) => text.trim().toLowerCase()))
+  const examples = unique(
+    list
+      .map(normaliseExample)
+      .filter((example): example is CandidateExample => example !== null)
+      .map((example) => ({
+        text: cleanText(example.text),
+        why: typeof example.why === 'string' ? cleanText(example.why) || null : null,
+        translation: null
+      }))
+      .filter((example) => example.text.length > 0 && !avoid.has(example.text.toLowerCase())),
+    (example) => example.text
+  ).slice(0, 5)
+
+  if (examples.length === 0) return 'no new example sentences were returned.'
+  return examples
+}
+
+export async function parseExamples(
+  raw: string,
+  avoidExamples: string[],
+  repair: (problems: string) => Promise<string>
+): Promise<Entry['examples']> {
+  const first = parseExampleCandidate(raw, avoidExamples)
+  if (Array.isArray(first)) return first
+
+  const second = parseExampleCandidate(await repair(first), avoidExamples)
+  if (Array.isArray(second)) return second
+
+  throw new Error(
+    `Could not write new examples (${second}). Try again, or pick a stronger model in Settings.`
+  )
+}

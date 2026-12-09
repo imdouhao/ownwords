@@ -6,7 +6,7 @@ import type {
   SaveSecretResult,
   SecretStatus
 } from '@shared/api'
-import { runLookup } from './lookup/service'
+import { runLookup, regenerateExamples } from './lookup/service'
 import { createProvider } from './providers'
 import { openSecret, sealSecret } from './secrets'
 import * as store from './store'
@@ -42,6 +42,12 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     'lookup:run',
     async (_event, rawInput: string, options?: LookupOptions): Promise<Entry> =>
       runLookup(rawInput, options)
+  )
+
+  ipcMain.handle(
+    'lookup:examples',
+    async (_event, rawInput: string, entry: Entry): Promise<Entry> =>
+      regenerateExamples(rawInput, entry)
   )
 
   ipcMain.handle('provider:test', async (): Promise<ProviderTestResult> => {

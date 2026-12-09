@@ -23,6 +23,7 @@ export interface LookupOptions {
 
 export interface OwnwordsApi {
   lookup(input: string, options?: LookupOptions): Promise<Entry>
+  regenerateExamples(input: string, entry: Entry): Promise<Entry>
   getSettings(): Promise<Settings>
   saveSettings(patch: Partial<Settings>): Promise<Settings>
   getProfile(): Promise<Profile>

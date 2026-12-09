@@ -15,7 +15,7 @@ built-in preview provider stays available for trying the interface with no setup
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - Word, phrase, and sentence modes
 - Personalised examples shaped by your profile
-- Regenerate writes a fresh set of examples, explicitly avoiding the ones already on screen
+- Regenerate replaces only the example sentences, avoiding the ones already on screen
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes
@@ -37,7 +37,8 @@ Pick one in **Settings → Explanation engine**:
 - The API key is encrypted through your OS keyring when one is available (libsecret on
   Linux). Otherwise it is stored in the app config, and the interface says so.
 - Keys never reach the renderer; all model calls run in the main process.
-- Lookups are cached in memory. **Regenerate** bypasses the cache.
+- Lookups are cached in memory. **Regenerate** asks for new examples only and updates that
+  cached entry, leaving the definition and everything else as it was.
 
 Local models on modest hardware can take 15–40 seconds for the first answer while the model
 loads. The interface shows which model is working.

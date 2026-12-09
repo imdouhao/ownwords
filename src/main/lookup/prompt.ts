@@ -1,4 +1,4 @@
-import type { Profile } from '@shared/types'
+import type { Entry, Profile } from '@shared/types'
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
@@ -97,6 +97,66 @@ export function buildRepairMessages(
       role: 'user',
       content: `That JSON could not be used: ${problems}
 Return the corrected JSON object only. Keep every key in the required shape. If the input is a full sentence, kind must be "sentence" and sentence.meaning must be filled with a plain-English explanation.`
+    }
+  ]
+}
+
+export function buildExampleMessages(
+  input: string,
+  entry: Entry,
+  profile: Profile,
+  avoidExamples: string[] = []
+): ChatMessage[] {
+  const definitions =
+    entry.senses.map((sense) => `- ${sense.pos ? `${sense.pos}: ` : ''}${sense.definition}`).join('\n') ||
+    `- ${input}`
+  const avoided = avoidExamples.length
+    ? `
+
+The reader pressed Regenerate. These examples are already on screen; write 2-4 clearly different ones, with different situations and wording. Do not reuse or lightly paraphrase any of them:
+${avoidExamples.map((example) => `- ${example}`).join('\n')}`
+    : ''
+
+  const system = `You are Ownwords, an English dictionary and language coach writing example sentences for one specific person.
+You answer with a single JSON object and nothing else. No prose, no markdown, no code fences.
+
+Return exactly this shape, with every key present:
+{"examples":[{"text": string, "why": string | null, "translation": null}]}
+
+Rules:
+- Write 2-4 example sentences that use the headword naturally and match its definitions below.
+- Examples must be concrete and specific, never generic filler. At least two should draw on the person's interests when that feels natural. Vary the situations and do not force every interest into every sentence.
+- Do not explain the word inside the sentence; use it the way a fluent speaker would.
+- "why" is a short note addressed to the reader (under 12 words) on what in their life makes that example fit, or null. Never write "the person" or refer to the profile.
+- No markdown, no bold, no bullet characters, no trailing commentary.
+
+The entry:
+- headword: ${entry.headword}
+- kind: ${entry.kind}
+- definitions:
+${definitions}${entry.nuance ? `\n- nuance: ${entry.nuance}` : ''}
+
+The person you are writing for:
+${describeProfile(profile)}${avoided}`
+
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: `Write example sentences for “${entry.headword}”.` }
+  ]
+}
+
+export function buildExampleRepairMessages(
+  original: ChatMessage[],
+  raw: string,
+  problems: string
+): ChatMessage[] {
+  return [
+    ...original,
+    { role: 'assistant', content: raw },
+    {
+      role: 'user',
+      content: `That could not be used: ${problems}
+Return only {"examples":[{"text": string, "why": string | null, "translation": null}]} with 2-4 new example sentences that differ from the ones already shown.`
     }
   ]
 }

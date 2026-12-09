@@ -11,6 +11,8 @@ import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/typ
 const api: OwnwordsApi = {
   lookup: (input: string, options?: LookupOptions) =>
     ipcRenderer.invoke('lookup:run', input, options) as Promise<Entry>,
+  regenerateExamples: (input: string, entry: Entry) =>
+    ipcRenderer.invoke('lookup:examples', input, entry) as Promise<Entry>,
   getSettings: () => ipcRenderer.invoke('settings:get') as Promise<Settings>,
   saveSettings: (patch: Partial<Settings>) =>
     ipcRenderer.invoke('settings:save', patch) as Promise<Settings>,

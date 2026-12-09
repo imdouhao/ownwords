@@ -100,13 +100,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   regenerate: async () => {
-    const query = get().query.trim()
-    if (!query || get().loading) return
-    const avoidExamples = (get().entry?.examples ?? [])
-      .map((example) => example.text)
-      .filter(Boolean)
-    await get().lookup(query, { force: true, avoidExamples })
-    if (!get().error) get().showToast('Fresh examples generated')
+    const { query, entry, loading } = get()
+    const input = query.trim()
+    if (!input || loading || !entry || entry.kind === 'sentence' || entry.examples.length === 0) {
+      return
+    }
+    set({ loading: true, regenerating: true, error: null })
+    try {
+      const updated = await window.ownwords.regenerateExamples(input, entry)
+      set({ entry: updated, loading: false, regenerating: false })
+      get().showToast('Fresh examples generated')
+    } catch (error) {
+      set({ loading: false, regenerating: false })
+      get().showToast(friendlyError(error) || 'Could not write new examples.')
+    }
   },
 
   clear: () => set({ query: '', entry: null, error: null }),
