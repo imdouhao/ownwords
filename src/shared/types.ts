@@ -65,7 +65,10 @@ export interface Settings {
   theme: ThemeMode
   provider: ProviderId
   model: string
-  baseUrl: string
+  endpoints: {
+    ollama: string
+    openai: string
+  }
   voice: string
   speed: number
 }

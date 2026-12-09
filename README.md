@@ -8,17 +8,39 @@ The plan lives in `~/.opencode/plan/ownwords-plan.md`.
 
 ## Status
 
-**Milestone 1 — scaffold and mock provider.** The full interface is in place and every lookup is
-answered by a built-in sample provider, so it runs with no model, no network, and no API key.
+**Milestone 2 — real explanation engines.** Lookups now go through a local
+[Ollama](https://ollama.com) model by default, or any OpenAI-compatible endpoint, while the
+built-in preview provider stays available for trying the interface with no setup.
 
 - Keyboard-first search (`Ctrl/Cmd+K` to focus, `Enter` to look up, `Esc` to clear)
 - Word, phrase, and sentence modes
-- Personalised-example layout with play controls
+- Personalised examples shaped by your profile
+- Regenerate for a fresh set of examples
+- JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes
-- Typed IPC between renderer and main, with the API surface in `src/shared/api.ts`
 
-Next: milestone 2 wires real providers (Ollama first, then any OpenAI-compatible endpoint).
+Next: milestone 3 adds local Kokoro pronunciation.
+
+## Providers
+
+Pick one in **Settings → Explanation engine**:
+
+| Provider | Default endpoint | Notes |
+| --- | --- | --- |
+| Preview | none | Built-in sample entries, no network or model. |
+| Ollama | `http://localhost:11434` | Local models. Pull one first, e.g. `ollama pull qwen2.5:7b`. |
+| OpenAI-compatible | `https://api.openai.com/v1` | OpenAI, OpenRouter, Groq, LM Studio, and friends. |
+
+- **Test connection** checks the endpoint and, for Ollama, whether the selected model is
+  installed.
+- The API key is encrypted through your OS keyring when one is available (libsecret on
+  Linux). Otherwise it is stored in the app config, and the interface says so.
+- Keys never reach the renderer; all model calls run in the main process.
+- Lookups are cached in memory. **Regenerate** bypasses the cache.
+
+Local models on modest hardware can take 15–40 seconds for the first answer while the model
+loads. The interface shows which model is working.
 
 ## Requirements
 
@@ -53,9 +75,12 @@ npm run typecheck  # node + renderer type checks
 ```
 src/main/       Electron main process
   index.ts      window, lifecycle, title bar
-  ipc.ts        IPC handlers, mock lookup, title bar theming
-  store.ts      JSON store for settings, profile, history
+  ipc.ts        IPC handlers and title bar theming
+  store.ts      JSON store for settings, profile, history, secrets
+  secrets.ts    OS keyring encryption for API keys
   mock.ts       built-in sample entries
+  lookup/       prompt assembly, JSON coercion/validation, lookup service
+  providers/    Ollama and OpenAI-compatible clients
 
 src/preload/    contextBridge API (the only bridge into the renderer)
 src/renderer/   React + Tailwind interface
@@ -63,11 +88,12 @@ src/shared/     zod schemas, types, defaults, API contract
 ```
 
 - Explanations and storage happen in the main process; the renderer never sees API keys.
-- The renderer owns nothing yet that needs native modules, which keeps the build simple.
-- Settings, profile, and history live in the Electron user-data folder
+- Model output is coerced into the entry shape, validated with zod, repaired once when
+  needed, and cleaned before it reaches the interface.
+- Settings, profile, history, and secrets live in the Electron user-data folder
   (`~/.config/ownwords/ownwords.json` on Linux).
 
 ## Local data
 
-Everything is local in this milestone. Removing `ownwords.json` resets settings, profile, and
-history.
+Everything is local. Removing `ownwords.json` resets settings, profile, history, and saved
+provider keys.

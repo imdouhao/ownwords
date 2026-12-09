@@ -1,0 +1,42 @@
+import type { ProviderId } from '@shared/types'
+import type { ProviderTestResult } from '@shared/api'
+import type { ChatMessage } from '../lookup/prompt'
+
+export type { ProviderTestResult }
+
+export interface ExplanationProvider {
+  readonly id: Exclude<ProviderId, 'mock'>
+  readonly model: string
+  complete(messages: ChatMessage[]): Promise<string>
+  test(): Promise<ProviderTestResult>
+}
+
+export class ProviderError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ProviderError'
+  }
+}
+
+export async function readErrorBody(response: Response): Promise<string> {
+  const text = await response.text().catch(() => '')
+  try {
+    const parsed = JSON.parse(text) as { error?: { message?: string } | string }
+    if (typeof parsed.error === 'string') return parsed.error
+    if (parsed.error?.message) return parsed.error.message
+  } catch {
+    // Not JSON; fall through to the raw text.
+  }
+  return text.slice(0, 300)
+}
+
+export function describeFetchFailure(error: unknown, endpoint: string): string {
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    return `No answer in time from ${endpoint}. The model may be loading or too large for this machine.`
+  }
+  const message = error instanceof Error ? error.message : String(error)
+  if (/ECONNREFUSED|fetch failed/i.test(message)) {
+    return `Nothing is listening at ${endpoint}. Start the provider or fix the endpoint in Settings.`
+  }
+  return `Could not reach ${endpoint}: ${message}`
+}

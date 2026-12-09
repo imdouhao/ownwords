@@ -4,7 +4,10 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   provider: 'mock',
   model: 'qwen2.5:7b',
-  baseUrl: 'http://localhost:11434',
+  endpoints: {
+    ollama: 'http://localhost:11434',
+    openai: 'https://api.openai.com/v1'
+  },
   voice: 'af_bella',
   speed: 1
 }

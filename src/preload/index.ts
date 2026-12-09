@@ -1,9 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { OwnwordsApi } from '@shared/api'
+import type { ProviderTestResult, OwnwordsApi, SaveSecretResult, SecretStatus } from '@shared/api'
 import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/types'
 
 const api: OwnwordsApi = {
-  lookup: (input: string) => ipcRenderer.invoke('lookup:run', input) as Promise<Entry>,
+  lookup: (input: string, options?: { force?: boolean }) =>
+    ipcRenderer.invoke('lookup:run', input, options) as Promise<Entry>,
   getSettings: () => ipcRenderer.invoke('settings:get') as Promise<Settings>,
   saveSettings: (patch: Partial<Settings>) =>
     ipcRenderer.invoke('settings:save', patch) as Promise<Settings>,
@@ -12,7 +13,11 @@ const api: OwnwordsApi = {
   clearHistory: () => ipcRenderer.invoke('history:clear') as Promise<void>,
   setTitleBarTheme: (mode: 'dark' | 'light') =>
     ipcRenderer.invoke('theme:titlebar', mode) as Promise<void>,
-  getAppInfo: () => ipcRenderer.invoke('app:info') as Promise<AppInfo>
+  getAppInfo: () => ipcRenderer.invoke('app:info') as Promise<AppInfo>,
+  testProvider: () => ipcRenderer.invoke('provider:test') as Promise<ProviderTestResult>,
+  saveApiKey: (value: string) =>
+    ipcRenderer.invoke('secret:set', value) as Promise<SaveSecretResult>,
+  getSecretStatus: () => ipcRenderer.invoke('secret:status') as Promise<SecretStatus>
 }
 
 contextBridge.exposeInMainWorld('ownwords', api)

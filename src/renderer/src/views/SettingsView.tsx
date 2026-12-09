@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react'
+import { useState } from 'react'
+import { Check, KeyRound, Loader2, PlugZap, Trash2 } from 'lucide-react'
 import type { ProviderId, ThemeMode } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
 import { cn } from '@/lib/utils'
@@ -28,6 +29,11 @@ const VOICES = [
   { id: 'bf_emma', label: 'Emma · British, female' },
   { id: 'bm_george', label: 'George · British, male' }
 ]
+
+type TestState =
+  | { phase: 'idle' }
+  | { phase: 'testing' }
+  | { phase: 'done'; ok: boolean; message: string; models?: string[] }
 
 function Card({
   title,
@@ -61,8 +67,52 @@ const inputClass =
 export function SettingsView(): React.JSX.Element {
   const settings = useAppStore((state) => state.settings)
   const appInfo = useAppStore((state) => state.appInfo)
+  const secretStatus = useAppStore((state) => state.secretStatus)
   const updateSettings = useAppStore((state) => state.updateSettings)
   const setTheme = useAppStore((state) => state.setTheme)
+  const refreshSecretStatus = useAppStore((state) => state.refreshSecretStatus)
+  const showToast = useAppStore((state) => state.showToast)
+
+  const [test, setTest] = useState<TestState>({ phase: 'idle' })
+  const [keyInput, setKeyInput] = useState('')
+  const [encrypted, setEncrypted] = useState<boolean | null>(null)
+
+  const isMock = settings.provider === 'mock'
+  const usingCloud = settings.provider === 'openai'
+  const endpointKey = usingCloud ? 'openai' : 'ollama'
+  const endpoint = settings.endpoints[endpointKey]
+
+  const updateEndpoint = (value: string): void => {
+    void updateSettings({ endpoints: { ...settings.endpoints, [endpointKey]: value } })
+  }
+
+  const runTest = async (): Promise<void> => {
+    setTest({ phase: 'testing' })
+    if (usingCloud && keyInput.trim()) {
+      const saved = await window.ownwords.saveApiKey(keyInput.trim())
+      setEncrypted(saved.encrypted)
+      setKeyInput('')
+      await refreshSecretStatus()
+    }
+    const result = await window.ownwords.testProvider()
+    setTest({ phase: 'done', ok: result.ok, message: result.message, models: result.models })
+  }
+
+  const saveKey = async (): Promise<void> => {
+    if (!keyInput.trim()) return
+    const saved = await window.ownwords.saveApiKey(keyInput.trim())
+    setEncrypted(saved.encrypted)
+    setKeyInput('')
+    await refreshSecretStatus()
+    showToast(saved.encrypted ? 'Key saved to your OS keyring' : 'Key saved in the app config')
+  }
+
+  const removeKey = async (): Promise<void> => {
+    await window.ownwords.saveApiKey('')
+    await refreshSecretStatus()
+    setEncrypted(null)
+    showToast('API key removed')
+  }
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 pb-24 pt-8">
@@ -93,19 +143,20 @@ export function SettingsView(): React.JSX.Element {
 
         <Card
           title="Explanation engine"
-          description="Preview uses built-in entries. Connecting a model switches to real explanations in milestone 2."
+          description="Preview uses built-in entries. Connect a local or cloud model for real explanations."
         >
           <div className="grid gap-2 sm:grid-cols-3">
             {PROVIDERS.map((provider) => (
               <button
                 key={provider.id}
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  setTest({ phase: 'idle' })
                   void updateSettings({
                     provider: provider.id,
                     model: DEFAULT_MODEL[provider.id]
                   })
-                }
+                }}
                 className={cn(
                   'rounded-xl border px-3 py-2.5 text-left transition-colors',
                   settings.provider === provider.id
@@ -126,33 +177,129 @@ export function SettingsView(): React.JSX.Element {
             ))}
           </div>
 
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void runTest()}
+              disabled={test.phase === 'testing'}
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-60"
+            >
+              {test.phase === 'testing' ? (
+                <Loader2 size={12} className="animate-spin" />
+              ) : (
+                <PlugZap size={12} />
+              )}
+              {test.phase === 'testing' ? 'Testing…' : 'Test connection'}
+            </button>
+
+            {test.phase === 'done' && (
+              <span className="flex items-center gap-1.5 text-[11px]">
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    test.ok ? 'bg-emerald-400' : 'bg-red-400'
+                  )}
+                />
+                <span className={test.ok ? 'text-muted' : 'text-red-400/90'}>{test.message}</span>
+              </span>
+            )}
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <Label>Model</Label>
               <input
                 className={cn(inputClass, 'mt-1.5')}
                 value={settings.model}
+                list="provider-models"
                 onChange={(event) => void updateSettings({ model: event.target.value })}
                 spellCheck={false}
               />
+              {test.phase === 'done' && test.models && test.models.length > 0 && (
+                <datalist id="provider-models">
+                  {test.models.map((model) => (
+                    <option key={model} value={model} />
+                  ))}
+                </datalist>
+              )}
               <Hint>For Ollama, this is the tag shown by `ollama list`.</Hint>
             </label>
             <label className="block">
               <Label>Endpoint</Label>
               <input
                 className={cn(inputClass, 'mt-1.5')}
-                value={settings.baseUrl}
-                onChange={(event) => void updateSettings({ baseUrl: event.target.value })}
+                value={endpoint}
+                onChange={(event) => updateEndpoint(event.target.value)}
                 spellCheck={false}
               />
-              <Hint>Ollama defaults to localhost:11434.</Hint>
+              <Hint>
+                {usingCloud ? 'Base URL ending in /v1 for an OpenAI-compatible API.' : 'Ollama defaults to localhost:11434.'}
+              </Hint>
             </label>
           </div>
 
-          <div className="flex items-center gap-2 rounded-lg border border-line/60 bg-elevated/30 px-3 py-2 text-[10.5px] text-faint">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-            Providers are wired up in milestone 2. Every lookup is currently answered by the sample
-            provider.
+          {usingCloud && (
+            <div className="rounded-xl border border-line/70 bg-elevated/30 p-4">
+              <div className="flex items-center gap-1.5">
+                <KeyRound size={12} className="text-accent" />
+                <Label>API key</Label>
+                {secretStatus.openai && (
+                  <span className="ml-auto rounded-full bg-emerald-400/10 px-2 py-0.5 text-[9.5px] text-emerald-500">
+                    saved
+                  </span>
+                )}
+              </div>
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="password"
+                  className={inputClass}
+                  value={keyInput}
+                  onChange={(event) => setKeyInput(event.target.value)}
+                  placeholder={secretStatus.openai ? '••••••••••••••••  (replace)' : 'sk-…'}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+                <button
+                  type="button"
+                  onClick={() => void saveKey()}
+                  disabled={!keyInput.trim()}
+                  className="shrink-0 rounded-lg bg-accent px-3 py-2 text-[11.5px] text-accent-ink transition-opacity disabled:opacity-40"
+                >
+                  Save
+                </button>
+                {secretStatus.openai && (
+                  <button
+                    type="button"
+                    onClick={() => void removeKey()}
+                    title="Remove key"
+                    className="shrink-0 rounded-lg border border-line px-2.5 text-muted transition-colors hover:text-red-400"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
+              </div>
+              <Hint>
+                {encrypted === false
+                  ? 'No OS keyring was available, so the key is stored in the app config.'
+                  : 'Encrypted with your OS keyring when one is available. It never reaches the interface again.'}
+              </Hint>
+            </div>
+          )}
+
+          <div
+            className={cn(
+              'flex items-center gap-2 rounded-lg border px-3 py-2 text-[10.5px]',
+              isMock
+                ? 'border-line/60 bg-elevated/30 text-faint'
+                : 'border-emerald-400/20 bg-emerald-400/5 text-emerald-600 dark:text-emerald-300'
+            )}
+          >
+            <span
+              className={cn('h-1.5 w-1.5 rounded-full', isMock ? 'bg-amber-400' : 'bg-emerald-400')}
+            />
+            {isMock
+              ? 'Preview mode. Every lookup is answered by the built-in sample provider.'
+              : `Explanations come from ${settings.model} via ${settings.provider === 'ollama' ? 'Ollama' : endpoint}.`}
           </div>
         </Card>
 
@@ -185,9 +332,7 @@ export function SettingsView(): React.JSX.Element {
                 max={1.3}
                 step={0.05}
                 value={settings.speed}
-                onChange={(event) =>
-                  void updateSettings({ speed: Number(event.target.value) })
-                }
+                onChange={(event) => void updateSettings({ speed: Number(event.target.value) })}
                 className="mt-3 w-full accent-[var(--accent)]"
               />
               <Hint>0.70× is a useful practice speed for new words.</Hint>
@@ -198,7 +343,7 @@ export function SettingsView(): React.JSX.Element {
         <Card title="About">
           <dl className="grid grid-cols-2 gap-y-2 text-[11.5px]">
             <dt className="text-faint">Build</dt>
-            <dd className="text-muted">Milestone 1 · preview</dd>
+            <dd className="text-muted">Milestone 2 · real providers</dd>
             <dt className="text-faint">Version</dt>
             <dd className="text-muted">{appInfo?.version ?? '0.1.0'}</dd>
             <dt className="text-faint">Platform</dt>

@@ -63,7 +63,8 @@ function Chips({ items }: { items: string[] }): React.JSX.Element {
 }
 
 export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
-  const showToast = useAppStore((state) => state.showToast)
+  const regenerate = useAppStore((state) => state.regenerate)
+  const loading = useAppStore((state) => state.loading)
   const isSentence = entry.kind === 'sentence' && entry.sentence
 
   return (
@@ -258,11 +259,12 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
         </span>
         <button
           type="button"
-          onClick={() => showToast('Regenerate lands with real providers in milestone 2')}
-          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] text-muted transition-colors hover:bg-elevated hover:text-ink"
+          onClick={() => void regenerate()}
+          disabled={loading}
+          className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11.5px] text-muted transition-colors hover:bg-elevated hover:text-ink disabled:opacity-50"
         >
-          <RefreshCw size={12} />
-          Regenerate
+          <RefreshCw size={12} className={loading ? 'animate-spin' : undefined} />
+          {loading ? 'Generating…' : 'Regenerate'}
         </button>
       </footer>
     </article>

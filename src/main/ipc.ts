@@ -1,13 +1,17 @@
 import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
-import { randomUUID } from 'node:crypto'
 import type { AppInfo, Entry, HistoryItem, Profile, Settings } from '@shared/types'
-import { mockLookup } from './mock'
+import type { ProviderTestResult, SaveSecretResult, SecretStatus } from '@shared/api'
+import { runLookup } from './lookup/service'
+import { createProvider } from './providers'
+import { openSecret, sealSecret } from './secrets'
 import * as store from './store'
 
 const TITLEBAR_COLORS = {
   dark: { color: '#0b0c0f', symbolColor: '#8b93a7' },
   light: { color: '#f7f5f0', symbolColor: '#6f6a5f' }
 } as const
+
+const SECRET_NAME = 'openai'
 
 function applyTitleBar(win: BrowserWindow | null, mode: 'dark' | 'light'): void {
   if (!win || process.platform === 'darwin') return
@@ -29,26 +33,43 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
     }
   })
 
-  ipcMain.handle('lookup:run', async (_event, rawInput: string): Promise<Entry> => {
-    const input = String(rawInput ?? '').trim().slice(0, 500)
-    if (!input) throw new Error('Type a word, phrase, or sentence first.')
+  ipcMain.handle(
+    'lookup:run',
+    async (_event, rawInput: string, options?: { force?: boolean }): Promise<Entry> =>
+      runLookup(rawInput, options?.force === true)
+  )
+
+  ipcMain.handle('provider:test', async (): Promise<ProviderTestResult> => {
     const settings = await store.getSettings()
-    // Milestone 1: every lookup is answered by the mock provider.
-    if (settings.provider !== 'mock') {
-      // Real providers land in milestone 2; fall back instead of failing the UI.
-      await new Promise((resolve) => setTimeout(resolve, 250))
+    try {
+      const apiKey =
+        settings.provider === 'openai'
+          ? await openSecret(await store.getSecret(SECRET_NAME))
+          : undefined
+      const provider = createProvider(settings, apiKey)
+      if (!provider) {
+        return { ok: true, message: 'The preview provider needs no connection.' }
+      }
+      return await provider.test()
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : 'Connection test failed.' }
     }
-    await new Promise((resolve) => setTimeout(resolve, 320 + Math.random() * 220))
-    const entry = mockLookup(input)
-    const item: HistoryItem = {
-      id: randomUUID(),
-      input,
-      kind: entry.kind,
-      headword: entry.headword,
-      viewedAt: Date.now()
+  })
+
+  ipcMain.handle('secret:status', async (): Promise<SecretStatus> => {
+    const stored = await store.getSecret(SECRET_NAME)
+    return { openai: Boolean(stored?.value) }
+  })
+
+  ipcMain.handle('secret:set', async (_event, value: string): Promise<SaveSecretResult> => {
+    const trimmed = String(value ?? '').trim()
+    if (!trimmed) {
+      await store.deleteSecret(SECRET_NAME)
+      return { ok: true, encrypted: false }
     }
-    void store.recordHistory(item)
-    return entry
+    const sealed = await sealSecret(trimmed)
+    await store.setSecret(SECRET_NAME, sealed)
+    return { ok: true, encrypted: sealed.scheme === 'safe' }
   })
 
   ipcMain.handle('settings:get', async (): Promise<Settings> => store.getSettings())

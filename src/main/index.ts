@@ -7,6 +7,10 @@ if (!app.isPackaged) {
   app.commandLine.appendSwitch('remote-debugging-port', '9222')
 }
 
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('password-store', 'gnome-libsecret')
+}
+
 let mainWindow: BrowserWindow | null = null
 
 const gotLock = app.requestSingleInstanceLock()
