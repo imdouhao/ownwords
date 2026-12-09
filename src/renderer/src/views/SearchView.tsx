@@ -27,6 +27,13 @@ export function SearchView(): React.JSX.Element {
     }
   }, [entry, ttsStatus])
 
+  // A lookup of a related word or collocation should land at the top of the
+  // new entry, not wherever the reader had scrolled to.
+  useEffect(() => {
+    if (!entry) return
+    document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [entry?.headword, query])
+
   const loadingLabel =
     settings.provider === 'mock'
       ? 'Finding an example…'

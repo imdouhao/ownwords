@@ -1,4 +1,4 @@
-import { ChevronRight, RefreshCw, Sparkles } from 'lucide-react'
+import { ArrowUpRight, ChevronRight, RefreshCw, Sparkles } from 'lucide-react'
 import type { Entry } from '@shared/types'
 import { SpeakButton } from '@/components/SpeakButton'
 import { useAppStore } from '@/store/useAppStore'
@@ -28,23 +28,37 @@ function SectionLabel({ children }: { children: React.ReactNode }): React.JSX.El
   )
 }
 
-function Chips({ items }: { items: string[] }): React.JSX.Element {
+function LookupChip({
+  word,
+  note,
+  disabled,
+  onSelect
+}: {
+  word: string
+  note?: string
+  disabled?: boolean
+  onSelect: (word: string) => void
+}): React.JSX.Element {
   return (
-    <div className="flex flex-wrap gap-2">
-      {items.map((item) => (
-        <span
-          key={item}
-          className="rounded-full border border-line/70 bg-elevated/50 px-2.5 py-1 text-[12px] text-ink"
-        >
-          {item}
-        </span>
-      ))}
-    </div>
+    <button
+      type="button"
+      onClick={() => onSelect(word)}
+      disabled={disabled}
+      title={`Look up “${word}”`}
+      className="group inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-elevated/40 px-2.5 py-1 text-[12px] transition-colors hover:border-accent/50 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-60"
+    >
+      <span className="text-ink transition-colors group-hover:text-accent">{word}</span>
+      {note && <span className="text-[10px] text-faint">{note}</span>}
+      <ArrowUpRight size={11} className="text-faint transition-colors group-hover:text-accent" />
+    </button>
   )
 }
 
+
+
 export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
   const regenerate = useAppStore((state) => state.regenerate)
+  const lookup = useAppStore((state) => state.lookup)
   const loading = useAppStore((state) => state.loading)
   const isSentence = entry.kind === 'sentence' && entry.sentence
 
@@ -161,8 +175,15 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
           {entry.sentence.idioms.length > 0 && (
             <div>
               <SectionLabel>Idioms inside</SectionLabel>
-              <div className="mt-2">
-                <Chips items={entry.sentence.idioms} />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {entry.sentence.idioms.map((item) => (
+                  <LookupChip
+                    key={item}
+                    word={item}
+                    disabled={loading}
+                    onSelect={(word) => void lookup(word)}
+                  />
+                ))}
               </div>
             </div>
           )}
@@ -215,8 +236,15 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
       {entry.collocations.length > 0 && (
         <section className="mt-7">
           <SectionLabel>Collocations</SectionLabel>
-          <div className="mt-3">
-            <Chips items={entry.collocations} />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {entry.collocations.map((item) => (
+              <LookupChip
+                key={item}
+                word={item}
+                disabled={loading}
+                onSelect={(word) => void lookup(word)}
+              />
+            ))}
           </div>
         </section>
       )}
@@ -247,13 +275,13 @@ export function EntryCard({ entry }: { entry: Entry }): React.JSX.Element {
           <SectionLabel>Related</SectionLabel>
           <div className="mt-3 flex flex-wrap gap-2">
             {entry.related.map((item) => (
-              <span
+              <LookupChip
                 key={`${item.word}-${item.relation}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-elevated/40 px-2.5 py-1 text-[12px]"
-              >
-                <span className="text-ink">{item.word}</span>
-                <span className="text-[10px] text-faint">{item.relation}</span>
-              </span>
+                word={item.word}
+                note={item.relation}
+                disabled={loading}
+                onSelect={(word) => void lookup(word)}
+              />
             ))}
           </div>
         </section>

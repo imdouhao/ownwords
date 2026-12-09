@@ -17,6 +17,7 @@ can now be read aloud by Kokoro running fully on this machine.
 - Word, phrase, and sentence modes; sentences include short usage exchanges
 - Personalised examples shaped by your profile
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
+- Related words, collocations, and idioms are clickable and open their own entry
 - Local Kokoro voice with per-item playback and a 500 MB audio cache
 - GPU-accelerated voice when WebGPU is available, with a WASM fallback
 - JSON validation with one automatic repair retry, so sloppy model output still lands
