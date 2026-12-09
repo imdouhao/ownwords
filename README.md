@@ -4,7 +4,7 @@ A personalised AI dictionary for the desktop. Search a word, phrase, or sentence
 detailed explanation whose examples are drawn from your own interests, read aloud by a natural
 local voice.
 
-The plan lives in `~/.opencode/plan/ownwords-plan.md`.
+The design plan, and where the build diverged from it, is in [`docs/plan.md`](docs/plan.md).
 
 ## Status
 
