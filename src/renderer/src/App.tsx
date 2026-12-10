@@ -23,6 +23,16 @@ function isEditable(target: EventTarget | null): boolean {
   )
 }
 
+/** Space activates whatever has keyboard focus, so it must not also play audio. */
+function isInteractive(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return Boolean(
+    target.closest(
+      'button, a, input, textarea, select, summary, [contenteditable="true"], [role="button"]'
+    )
+  )
+}
+
 export default function App(): React.JSX.Element {
   const view = useAppStore((state) => state.view)
   const setView = useAppStore((state) => state.setView)
@@ -73,7 +83,7 @@ export default function App(): React.JSX.Element {
         return
       }
 
-      if (event.code === 'Space' && !isEditable(event.target)) {
+      if (event.code === 'Space' && !isInteractive(event.target)) {
         const state = useAppStore.getState()
         if (state.entry) {
           event.preventDefault()

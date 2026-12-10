@@ -10,7 +10,6 @@ export function resolveTheme(mode: ThemeMode): 'dark' | 'light' {
 export function applyTheme(mode: ThemeMode): void {
   const actual = resolveTheme(mode)
   document.documentElement.dataset.theme = actual
-  void window.ownwords.setTitleBarTheme(actual)
 }
 
 export function watchSystemTheme(onChange: (actual: 'dark' | 'light') => void): () => void {

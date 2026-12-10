@@ -254,33 +254,37 @@ export function SettingsView(): React.JSX.Element {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => void runTest()}
-              disabled={test.phase === 'testing'}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-60"
-            >
-              {test.phase === 'testing' ? (
-                <Loader2 size={12} className="animate-spin" />
-              ) : (
-                <PlugZap size={12} />
-              )}
-              {test.phase === 'testing' ? 'Testing…' : 'Test connection'}
-            </button>
+          {!isMock && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void runTest()}
+                disabled={test.phase === 'testing'}
+                className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-60"
+              >
+                {test.phase === 'testing' ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <PlugZap size={12} />
+                )}
+                {test.phase === 'testing' ? 'Testing…' : 'Test connection'}
+              </button>
 
-            {test.phase === 'done' && (
-              <span className="flex items-center gap-1.5 text-[11px]">
-                <span
-                  className={cn(
-                    'h-1.5 w-1.5 rounded-full',
-                    test.ok ? 'bg-emerald-400' : 'bg-red-400'
-                  )}
-                />
-                <span className={test.ok ? 'text-muted' : 'text-red-400/90'}>{test.message}</span>
-              </span>
-            )}
-          </div>
+              {test.phase === 'done' && (
+                <span className="flex items-center gap-1.5 text-[11px]">
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      test.ok ? 'bg-emerald-400' : 'bg-red-400'
+                    )}
+                  />
+                  <span className={test.ok ? 'text-muted' : 'text-red-400/90'}>
+                    {test.message}
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
 
           {settings.provider === 'ollama' && (
             <div>
@@ -318,38 +322,46 @@ export function SettingsView(): React.JSX.Element {
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <Label>Model</Label>
-              <input
-                className={cn(inputClass, 'mt-1.5')}
-                value={settings.model}
-                list="provider-models"
-                onChange={(event) => void updateSettings({ model: event.target.value })}
-                spellCheck={false}
-              />
-              {test.phase === 'done' && test.models && test.models.length > 0 && (
-                <datalist id="provider-models">
-                  {test.models.map((model) => (
-                    <option key={model} value={model} />
-                  ))}
-                </datalist>
-              )}
-              <Hint>For Ollama, this is the tag shown by `ollama list`.</Hint>
-            </label>
-            <label className="block">
-              <Label>Endpoint</Label>
-              <input
-                className={cn(inputClass, 'mt-1.5')}
-                value={endpoint}
-                onChange={(event) => updateEndpoint(event.target.value)}
-                spellCheck={false}
-              />
-              <Hint>
-                {usingCloud ? 'Base URL ending in /v1 for an OpenAI-compatible API.' : 'Ollama defaults to localhost:11434.'}
-              </Hint>
-            </label>
-          </div>
+          {!isMock && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <Label>Model</Label>
+                <input
+                  className={cn(inputClass, 'mt-1.5')}
+                  value={settings.model}
+                  list="provider-models"
+                  onChange={(event) => void updateSettings({ model: event.target.value })}
+                  spellCheck={false}
+                />
+                {test.phase === 'done' && test.models && test.models.length > 0 && (
+                  <datalist id="provider-models">
+                    {test.models.map((model) => (
+                      <option key={model} value={model} />
+                    ))}
+                  </datalist>
+                )}
+                <Hint>
+                  {settings.provider === 'ollama'
+                    ? 'For Ollama, this is the tag shown by `ollama list`.'
+                    : 'The model name your endpoint expects.'}
+                </Hint>
+              </label>
+              <label className="block">
+                <Label>Endpoint</Label>
+                <input
+                  className={cn(inputClass, 'mt-1.5')}
+                  value={endpoint}
+                  onChange={(event) => updateEndpoint(event.target.value)}
+                  spellCheck={false}
+                />
+                <Hint>
+                  {usingCloud
+                    ? 'Base URL ending in /v1 for an OpenAI-compatible API.'
+                    : 'Ollama defaults to localhost:11434.'}
+                </Hint>
+              </label>
+            </div>
+          )}
 
           {usingCloud && (
             <div className="rounded-xl border border-line/70 bg-elevated/30 p-4">
@@ -656,8 +668,6 @@ export function SettingsView(): React.JSX.Element {
 
         <Card title="About">
           <dl className="grid grid-cols-2 gap-y-2 text-[11.5px]">
-            <dt className="text-faint">Build</dt>
-            <dd className="text-muted">Milestone 3 · local voice</dd>
             <dt className="text-faint">Version</dt>
             <dd className="text-muted">{appInfo?.version ?? '0.1.0'}</dd>
             <dt className="text-faint">Platform</dt>

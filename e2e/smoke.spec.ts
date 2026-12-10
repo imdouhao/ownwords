@@ -129,6 +129,31 @@ test('bookmarks an entry and finds it in Saved and History', async () => {
   await expect(page.getByRole('button', { name: /serendipity/ })).toBeVisible()
 })
 
+test('draws its own window controls outside macOS', async () => {
+  test.skip(process.platform === 'darwin', 'macOS keeps its native traffic lights')
+  for (const name of [/^(Minimize)$/, /^(Maximize|Restore)$/, /^(Close)$/]) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible()
+  }
+})
+
+test('restores a removed bookmark and confirms before clearing history', async () => {
+  await page.getByRole('button', { name: 'Saved', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove from saved' }).click()
+  await expect(page.getByText('Removed from saved')).toBeVisible()
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByRole('button', { name: /serendipity/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'History', exact: true }).click()
+  await page.getByRole('button', { name: 'Clear all' }).click()
+  await expect(page.getByText('Clear all history?')).toBeVisible()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: /serendipity/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear all' }).click()
+  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(page.getByText('Nothing yet. Your lookups will collect here.')).toBeVisible()
+})
+
 test('focuses search with Ctrl+K and clears with Escape', async () => {
   await page.getByRole('button', { name: 'Look up' }).click()
   await page.keyboard.press('Control+k')

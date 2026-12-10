@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowUpRight, Trash2 } from 'lucide-react'
 import { useAppStore } from '@/store/useAppStore'
 import { cn, relativeTime } from '@/lib/utils'
@@ -14,7 +15,10 @@ export function HistoryView(): React.JSX.Element {
   const lookup = useAppStore((state) => state.lookup)
   const hydrate = useAppStore((state) => state.hydrate)
 
+  const [confirmClear, setConfirmClear] = useState(false)
+
   const clearAll = async (): Promise<void> => {
+    setConfirmClear(false)
     await window.ownwords.clearHistory()
     await hydrate()
   }
@@ -26,16 +30,35 @@ export function HistoryView(): React.JSX.Element {
           <p className="text-[10.5px] uppercase tracking-[0.2em] text-accent">Your trail</p>
           <h1 className="mt-1.5 font-display text-[30px] leading-none tracking-[-0.01em]">History</h1>
         </div>
-        {history.length > 0 && (
-          <button
-            type="button"
-            onClick={() => void clearAll()}
-            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-faint transition-colors hover:bg-elevated hover:text-ink"
-          >
-            <Trash2 size={12} />
-            Clear all
-          </button>
-        )}
+        {history.length > 0 &&
+          (confirmClear ? (
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <span className="text-[11px] text-faint">Clear all history?</span>
+              <button
+                type="button"
+                onClick={() => setConfirmClear(false)}
+                className="rounded-lg px-2.5 py-1.5 text-[11.5px] text-muted transition-colors hover:bg-elevated hover:text-ink"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void clearAll()}
+                className="rounded-lg bg-red-400/10 px-2.5 py-1.5 text-[11.5px] text-red-500 transition-colors hover:bg-red-400/20 dark:text-red-300"
+              >
+                Clear
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-faint transition-colors hover:bg-elevated hover:text-ink"
+            >
+              <Trash2 size={12} />
+              Clear all
+            </button>
+          ))}
       </div>
 
       <div className="mt-7">

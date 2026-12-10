@@ -14,8 +14,19 @@ import type { UpdateStatus } from '@shared/update'
 import { DEFAULT_SETTINGS } from '@shared/defaults'
 import { partialEntry } from '@shared/partial-entry'
 import { applyTheme } from '@/lib/theme'
+import { friendlyError } from '@/lib/utils'
 
 export type View = 'search' | 'history' | 'saved' | 'profile' | 'settings'
+
+export interface ToastAction {
+  label: string
+  run: () => void
+}
+
+export interface ToastMessage {
+  message: string
+  action?: ToastAction
+}
 
 interface AppState {
   view: View
@@ -33,7 +44,7 @@ interface AppState {
   error: string | null
   history: HistoryItem[]
   saved: SavedEntry[]
-  toast: string | null
+  toast: ToastMessage | null
   hydrated: boolean
 
   hydrate: () => Promise<void>
@@ -54,21 +65,14 @@ interface AppState {
   checkUpdate: () => Promise<void>
   downloadUpdate: () => Promise<void>
   installUpdate: () => void
-  showToast: (message: string) => void
+  showToast: (message: string, action?: ToastAction) => void
+  dismissToast: () => void
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 let activeRequestId = ''
 let progressSubscribed = false
 let updateSubscribed = false
-
-function friendlyError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error)
-  return raw
-    .replace(/^Error invoking remote method '[^']+':\s*/, '')
-    .replace(/^Error:\s*/, '')
-    .trim()
-}
 
 export const useAppStore = create<AppState>((set, get) => ({
   view: 'search',
@@ -134,9 +138,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   removeSaved: async (id) => {
+    const removed = get().saved.find((item) => item.id === id)
     const saved = await window.ownwords.removeSaved(id)
     set({ saved })
-    get().showToast('Removed from saved')
+    get().showToast(
+      'Removed from saved',
+      removed
+        ? {
+            label: 'Undo',
+            run: () => {
+              void get().saveEntry(removed.input, removed.entry)
+            }
+          }
+        : undefined
+    )
     return saved
   },
 
@@ -257,9 +272,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     window.ownwords.installUpdate()
   },
 
-  showToast: (message) => {
+  showToast: (message, action) => {
     if (toastTimer) clearTimeout(toastTimer)
-    set({ toast: message })
-    toastTimer = setTimeout(() => set({ toast: null }), 2800)
+    set({ toast: { message, action } })
+    // An undo needs enough time to notice and reach for it.
+    toastTimer = setTimeout(() => set({ toast: null }), action ? 6000 : 2800)
+  },
+
+  dismissToast: () => {
+    if (toastTimer) clearTimeout(toastTimer)
+    set({ toast: null })
   }
 }))

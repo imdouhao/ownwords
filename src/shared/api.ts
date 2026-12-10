@@ -27,6 +27,10 @@ export interface SecretStatus {
   openai: boolean
 }
 
+export interface WindowState {
+  maximized: boolean
+}
+
 export interface SaveSecretResult {
   ok: boolean
   encrypted: boolean
@@ -64,7 +68,6 @@ export interface OwnwordsApi {
   exportSaved(format: ExportFormat): Promise<ExportResult>
   getHistory(): Promise<HistoryItem[]>
   clearHistory(): Promise<void>
-  setTitleBarTheme(mode: 'dark' | 'light'): Promise<void>
   getAppInfo(): Promise<AppInfo>
   testProvider(): Promise<ProviderTestResult>
   saveApiKey(value: string): Promise<SaveSecretResult>
@@ -74,6 +77,15 @@ export interface OwnwordsApi {
   downloadUpdate(): Promise<UpdateStatus>
   /** Hands over to the installer; the app quits, so nothing is awaited. */
   installUpdate(): void
+  windowMinimize(): void
+  windowToggleMaximize(): void
+  windowClose(): void
+  getWindowState(): Promise<WindowState>
+  /**
+   * Reports maximize/restore changes made outside the title bar. Registered
+   * once, like the other push channels.
+   */
+  onWindowState(listener: (state: WindowState) => void): void
   /**
    * Subscribe to update progress. Registered once per window; later mounts
    * must not stack listeners.

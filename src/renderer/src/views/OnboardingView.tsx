@@ -14,7 +14,7 @@ import type { ProfileDraft } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
 import { useTtsStore } from '@/store/useTtsStore'
 import { VOICES } from '@/lib/voices'
-import { cn } from '@/lib/utils'
+import { cn, friendlyError } from '@/lib/utils'
 
 const STEPS = ['You', 'Engine', 'Voice', 'Ready']
 
@@ -55,14 +55,6 @@ function cleanDraft(draft: ProfileDraft): ProfileDraft {
     background: draft.background.trim(),
     goals: draft.goals.trim()
   }
-}
-
-function friendlyError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error)
-  return raw
-    .replace(/^Error invoking remote method '[^']+':\s*/, '')
-    .replace(/^Error:\s*/, '')
-    .trim()
 }
 
 function StepHead({
@@ -512,7 +504,9 @@ export function OnboardingView(): React.JSX.Element {
               <p className="mt-2 text-[10.5px] leading-relaxed text-red-400/90">{ttsError}</p>
             )}
             <p className="mt-2 text-[10px] leading-relaxed text-faint">
-              Downloads once and is cached locally. You can start it later in Settings.
+              {ttsStatus === 'ready'
+                ? 'Cached locally. Playback needs no network.'
+                : 'Downloads once and is cached locally. You can start it later in Settings.'}
             </p>
           </div>
         </div>
@@ -557,50 +551,52 @@ export function OnboardingView(): React.JSX.Element {
   }
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center px-6 py-10">
-      <div className="rounded-3xl border border-line bg-surface p-7 shadow-[0_1px_0_rgba(255,255,255,0.03),0_18px_50px_-30px_rgba(0,0,0,0.8)]">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            <span className="font-display text-[11px] uppercase tracking-[0.2em] text-muted">
-              Ownwords setup
+    <div className="mx-auto flex h-full w-full max-w-2xl flex-col justify-center px-6 py-6">
+      <div className="flex max-h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_1px_0_rgba(255,255,255,0.03),0_18px_50px_-30px_rgba(0,0,0,0.8)]">
+        <div className="shrink-0 px-7 pt-7">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              <span className="font-display text-[11px] uppercase tracking-[0.2em] text-muted">
+                Ownwords setup
+              </span>
+            </div>
+            <span className="text-[10.5px] text-faint">
+              Step {step + 1} of {STEPS.length}
             </span>
           </div>
-          <span className="text-[10.5px] text-faint">
-            Step {step + 1} of {STEPS.length}
-          </span>
+
+          <div className="mt-4 flex gap-1.5">
+            {STEPS.map((label, index) => (
+              <div key={label} className="flex-1">
+                <div
+                  className={cn(
+                    'h-1 rounded-full transition-colors',
+                    index <= step ? 'bg-accent' : 'bg-line/70'
+                  )}
+                />
+                <p
+                  className={cn(
+                    'mt-1.5 hidden text-[9px] uppercase tracking-[0.1em] sm:block',
+                    index === step ? 'text-accent' : 'text-faint'
+                  )}
+                >
+                  {label}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="mt-4 flex gap-1.5">
-          {STEPS.map((label, index) => (
-            <div key={label} className="flex-1">
-              <div
-                className={cn(
-                  'h-1 rounded-full transition-colors',
-                  index <= step ? 'bg-accent' : 'bg-line/70'
-                )}
-              />
-              <p
-                className={cn(
-                  'mt-1.5 hidden text-[9px] uppercase tracking-[0.1em] sm:block',
-                  index === step ? 'text-accent' : 'text-faint'
-                )}
-              >
-                {label}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-7">{stepBody()}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-7 py-6">{stepBody()}</div>
 
         {error && (
-          <p className="mt-5 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-[11px] leading-relaxed text-red-400/90">
+          <p className="mx-7 mb-3 shrink-0 rounded-xl border border-red-400/30 bg-red-400/5 px-3 py-2 text-[11px] leading-relaxed text-red-400/90">
             {error}
           </p>
         )}
 
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line/70 px-7 py-4">
           {step < STEPS.length - 1 ? (
             <button
               type="button"
@@ -611,7 +607,7 @@ export function OnboardingView(): React.JSX.Element {
               Skip setup
             </button>
           ) : (
-            <span className="text-[10.5px] text-faint">Everything is editable later.</span>
+            <span className="text-[10.5px] text-faint">Ready when you are.</span>
           )}
 
           <div className="flex items-center gap-2">

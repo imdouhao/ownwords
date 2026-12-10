@@ -7,7 +7,8 @@ import type {
   OwnwordsApi,
   ProviderTestResult,
   SaveSecretResult,
-  SecretStatus
+  SecretStatus,
+  WindowState
 } from '@shared/api'
 import type {
   AppInfo,
@@ -43,8 +44,6 @@ const api: OwnwordsApi = {
     ipcRenderer.invoke('saved:export', format) as Promise<ExportResult>,
   getHistory: () => ipcRenderer.invoke('history:list') as Promise<HistoryItem[]>,
   clearHistory: () => ipcRenderer.invoke('history:clear') as Promise<void>,
-  setTitleBarTheme: (mode: 'dark' | 'light') =>
-    ipcRenderer.invoke('theme:titlebar', mode) as Promise<void>,
   getAppInfo: () => ipcRenderer.invoke('app:info') as Promise<AppInfo>,
   testProvider: () => ipcRenderer.invoke('provider:test') as Promise<ProviderTestResult>,
   saveApiKey: (value: string) =>
@@ -58,6 +57,13 @@ const api: OwnwordsApi = {
   },
   onUpdateStatus: (listener: (status: UpdateStatus) => void) => {
     ipcRenderer.on('update:status', (_event, status: UpdateStatus) => listener(status))
+  },
+  windowMinimize: () => ipcRenderer.send('window:minimize'),
+  windowToggleMaximize: () => ipcRenderer.send('window:toggle-maximize'),
+  windowClose: () => ipcRenderer.send('window:close'),
+  getWindowState: () => ipcRenderer.invoke('window:state') as Promise<WindowState>,
+  onWindowState: (listener: (state: WindowState) => void) => {
+    ipcRenderer.on('window:state', (_event, state: WindowState) => listener(state))
   }
 }
 

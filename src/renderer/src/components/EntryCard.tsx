@@ -145,7 +145,7 @@ export function EntryCard({
 
       <h1
         className={cn(
-          'mt-3.5 font-display leading-[1.08] tracking-[-0.015em] text-ink',
+          'mt-3.5 break-words font-display leading-[1.08] tracking-[-0.015em] text-ink',
           entry.kind === 'sentence' ? 'text-[29px]' : 'text-[40px]'
         )}
       >

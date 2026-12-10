@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import type {
   AppInfo,
   Entry,
@@ -24,21 +24,7 @@ import { openSecret, sealSecret } from './secrets'
 import * as store from './store'
 import { checkForUpdates, downloadUpdate, getUpdateStatus, installUpdate } from './updater'
 
-const TITLEBAR_COLORS = {
-  dark: { color: '#0b0c0f', symbolColor: '#8b93a7' },
-  light: { color: '#f7f5f0', symbolColor: '#6f6a5f' }
-} as const
-
 const SECRET_NAME = 'openai'
-
-function applyTitleBar(win: BrowserWindow | null, mode: 'dark' | 'light'): void {
-  if (!win || process.platform === 'darwin') return
-  try {
-    win.setTitleBarOverlay({ ...TITLEBAR_COLORS[mode], height: 44 })
-  } catch {
-    // Overlay is best-effort; older window managers simply ignore it.
-  }
-}
 
 export function registerIpc(getWindow: () => BrowserWindow | null): void {
   ipcMain.handle('app:info', async (): Promise<AppInfo> => {
@@ -124,11 +110,6 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
       void unloadOllamaModels(next.endpoints.ollama, next.model)
     }
 
-    if (next.theme === 'system') {
-      applyTitleBar(getWindow(), nativeTheme.shouldUseDarkColors ? 'dark' : 'light')
-    } else {
-      applyTitleBar(getWindow(), next.theme)
-    }
     return next
   })
 
@@ -173,17 +154,22 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
 
   ipcMain.handle('history:clear', async (): Promise<void> => store.clearHistory())
 
-  ipcMain.handle('theme:titlebar', async (_event, mode: 'dark' | 'light'): Promise<void> => {
-    applyTitleBar(getWindow(), mode)
-  })
-
   ipcMain.handle('update:status', async () => getUpdateStatus())
   ipcMain.handle('update:check', async () => checkForUpdates())
   ipcMain.handle('update:download', async () => downloadUpdate())
   ipcMain.handle('update:install', async (): Promise<void> => installUpdate())
-}
 
-export function applyInitialTitleBar(win: BrowserWindow, theme: Settings['theme']): void {
-  const mode = theme === 'system' ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : theme
-  applyTitleBar(win, mode)
+  // The window is frameless on Linux and Windows, so the title bar draws its
+  // own controls and these are the only things keeping them functional.
+  ipcMain.on('window:minimize', () => getWindow()?.minimize())
+  ipcMain.on('window:toggle-maximize', () => {
+    const win = getWindow()
+    if (!win) return
+    if (win.isMaximized()) win.unmaximize()
+    else win.maximize()
+  })
+  ipcMain.on('window:close', () => getWindow()?.close())
+  ipcMain.handle('window:state', async () => ({
+    maximized: getWindow()?.isMaximized() ?? false
+  }))
 }

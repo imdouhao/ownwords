@@ -258,8 +258,8 @@ macOS build to update in the first place.
 
 ```
 src/main/       Electron main process
-  index.ts      window, lifecycle, title bar
-  ipc.ts        IPC handlers and title bar theming
+  index.ts      window, lifecycle, maximize state
+  ipc.ts        IPC handlers, including window controls
   store.ts      JSON store for settings, profile, history, saved entries, secrets
   export.ts     native save dialog + file writing
   export-format.ts  Markdown and JSON formatters

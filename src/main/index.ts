@@ -1,9 +1,8 @@
-import { app, BrowserWindow, nativeTheme, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'node:path'
 import { autoConfigureProvider, warmConfiguredProvider } from './autoprovider'
-import { applyInitialTitleBar, registerIpc } from './ipc'
+import { registerIpc } from './ipc'
 import * as lookupCache from './lookup-cache'
-import * as store from './store'
 import { initUpdater, scheduleStartupCheck } from './updater'
 
 if (!app.isPackaged) {
@@ -53,6 +52,15 @@ function createWindow(): void {
     mainWindow = null
   })
 
+  // The title bar renders restore/maximize from this, including changes made
+  // by the window manager rather than its own buttons.
+  const pushWindowState = (): void => {
+    if (!mainWindow) return
+    mainWindow.webContents.send('window:state', { maximized: mainWindow.isMaximized() })
+  }
+  mainWindow.on('maximize', pushWindowState)
+  mainWindow.on('unmaximize', pushWindowState)
+
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
@@ -69,11 +77,6 @@ function createWindow(): void {
   } else {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
-
-  void store.getSettings().then((settings) => {
-    if (!mainWindow) return
-    applyInitialTitleBar(mainWindow, settings.theme)
-  })
 }
 
 registerIpc(() => mainWindow)
@@ -98,14 +101,6 @@ app.whenReady().then(async () => {
   // Late enough not to compete with the first paint or the first lookup, and
   // silent: a failure here is nobody's business until they ask.
   scheduleStartupCheck()
-
-  nativeTheme.on('updated', () => {
-    void store.getSettings().then((settings) => {
-      if (settings.theme === 'system' && mainWindow) {
-        applyInitialTitleBar(mainWindow, 'system')
-      }
-    })
-  })
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, Loader2, Plus, RefreshCw, X } from 'lucide-react'
 import type { Profile, ProfileDraft } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
-import { cn } from '@/lib/utils'
+import { cn, friendlyError } from '@/lib/utils'
 
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 
@@ -65,14 +65,6 @@ function Label({ children }: { children: React.ReactNode }): React.JSX.Element {
 
 function Hint({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <p className="mt-1 text-[10.5px] leading-relaxed text-faint">{children}</p>
-}
-
-function friendlyError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error)
-  return raw
-    .replace(/^Error invoking remote method '[^']+':\s*/, '')
-    .replace(/^Error:\s*/, '')
-    .trim()
 }
 
 export function ProfileView(): React.JSX.Element {
@@ -326,7 +318,34 @@ export function ProfileView(): React.JSX.Element {
           </label>
         </Card>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
+        {error && (
+          <p className="rounded-xl border border-red-400/30 bg-red-400/5 px-4 py-3 text-[11.5px] leading-relaxed text-red-400/90">
+            {error}
+          </p>
+        )}
+
+        {saved && entry && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent-soft/40 p-4">
+            <div>
+              <p className="text-[12px] font-medium text-ink">The open entry is still the old one</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                Refresh only its examples to use this profile now.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={refreshExamples}
+              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+            >
+              <RefreshCw size={12} />
+              Refresh examples
+            </button>
+          </div>
+        )}
+
+        {/* Sticky so the save state and button stay reachable from the top of
+            a long form, not just after scrolling past Context. */}
+        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface/95 p-4 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.7)] backdrop-blur">
           <div className="flex items-center gap-2 text-[11px]">
             {dirty ? (
               <>
@@ -352,31 +371,6 @@ export function ProfileView(): React.JSX.Element {
             {saving ? 'Saving…' : 'Save profile'}
           </button>
         </div>
-
-        {error && (
-          <p className="rounded-xl border border-red-400/30 bg-red-400/5 px-4 py-3 text-[11.5px] leading-relaxed text-red-400/90">
-            {error}
-          </p>
-        )}
-
-        {saved && entry && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent-soft/40 p-4">
-            <div>
-              <p className="text-[12px] font-medium text-ink">The open entry is still the old one</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Refresh only its examples to use this profile now.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={refreshExamples}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
-            >
-              <RefreshCw size={12} />
-              Refresh examples
-            </button>
-          </div>
-        )}
       </div>
     </div>
   )
