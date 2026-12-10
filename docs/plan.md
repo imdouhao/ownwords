@@ -190,4 +190,4 @@ accidentally left the plan above:
 | IPA cross-checked against a dictionary API | Not implemented. Model output and the `confidence` flag only |
 | `num_ctx` 8k | 4k. The prompt plus a full entry stays under ~1500 tokens, and 8k made small models spill layers onto the CPU |
 | Card renders after the answer completes | The card streams: headword first, then definitions, then examples and the rest |
-| Code signing, auto-update | Not started |
+| Code signing, auto-update | `electron-updater` is wired up — a packaged build checks the GitHub release feed shortly after launch and installs only on request. It stays dormant while the repository is private, because a private release feed needs a token the app does not carry. Code signing is not started |

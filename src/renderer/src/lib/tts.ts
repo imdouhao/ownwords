@@ -236,3 +236,29 @@ export async function synthesize(
   await writeCachedAudio(key, blob)
   return blob
 }
+
+/**
+ * The index is written alongside the cache and pruned with it, so it is the
+ * cheapest honest answer to "how much have I got stored".
+ */
+export function audioCacheStats(): { clips: number; bytes: number } {
+  const entries = readIndex()
+  return {
+    clips: entries.length,
+    bytes: entries.reduce((sum, entry) => sum + (Number.isFinite(entry.bytes) ? entry.bytes : 0), 0)
+  }
+}
+
+/** Drops spoken audio only. The downloaded voice model stays, so nothing re-downloads. */
+export async function clearAudioCache(): Promise<void> {
+  try {
+    await caches.delete(AUDIO_CACHE)
+  } catch {
+    // No Cache Storage in this context; nothing to delete.
+  }
+  try {
+    localStorage.removeItem(AUDIO_INDEX_KEY)
+  } catch {
+    // Index removal is best-effort, like the rest of the cache.
+  }
+}

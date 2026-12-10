@@ -1,6 +1,9 @@
-import { useState } from 'react'
-import { ArrowUpRight, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowUpRight, SearchX, Trash2 } from 'lucide-react'
+import { EMPTY_FILTER, filterHistory, isFilterActive } from '@shared/collection'
+import type { CollectionFilter } from '@shared/collection'
 import { useAppStore } from '@/store/useAppStore'
+import { CollectionFilterBar } from '@/components/CollectionFilterBar'
 import { cn, relativeTime } from '@/lib/utils'
 import type { EntryKind } from '@shared/types'
 
@@ -16,6 +19,10 @@ export function HistoryView(): React.JSX.Element {
   const hydrate = useAppStore((state) => state.hydrate)
 
   const [confirmClear, setConfirmClear] = useState(false)
+  const [filter, setFilter] = useState<CollectionFilter>(EMPTY_FILTER)
+
+  const visible = useMemo(() => filterHistory(history, filter), [history, filter])
+  const filtering = isFilterActive(filter)
 
   const clearAll = async (): Promise<void> => {
     setConfirmClear(false)
@@ -61,14 +68,42 @@ export function HistoryView(): React.JSX.Element {
           ))}
       </div>
 
-      <div className="mt-7">
+      {history.length > 0 && (
+        <CollectionFilterBar
+          filter={filter}
+          onChange={(patch) => setFilter((current) => ({ ...current, ...patch }))}
+          placeholder="Search what you looked up"
+          shown={visible.length}
+          total={history.length}
+        />
+      )}
+
+      <div className={cn(filtering ? 'mt-4' : 'mt-7')}>
         {history.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line/80 p-8 text-center">
             <p className="text-[13px] text-muted">Nothing yet. Your lookups will collect here.</p>
           </div>
+        ) : visible.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-line/80 p-9 text-center">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-elevated text-muted">
+              <SearchX size={18} />
+            </span>
+            <p className="mt-3 text-[13px] text-ink">
+              {filter.query.trim()
+                ? `Nothing you looked up matches “${filter.query.trim()}”`
+                : 'Nothing of that kind in your history'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setFilter(EMPTY_FILTER)}
+              className="mt-2.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-accent transition-colors hover:bg-accent-soft"
+            >
+              Clear filter
+            </button>
+          </div>
         ) : (
           <ul className="divide-y divide-line/60">
-            {history.map((item) => (
+            {visible.map((item) => (
               <li key={item.id}>
                 <button
                   type="button"

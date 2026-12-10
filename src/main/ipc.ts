@@ -9,6 +9,7 @@ import type {
 } from '@shared/types'
 import { EntrySchema, ProfileDraftSchema } from '@shared/types'
 import type {
+  CacheStats,
   ExportFormat,
   ExportResult,
   LookupOptions,
@@ -18,6 +19,7 @@ import type {
 } from '@shared/api'
 import { exportSaved } from './export'
 import { runLookup, regenerateExamples } from './lookup/service'
+import * as lookupCache from './lookup-cache'
 import { createProvider } from './providers'
 import { unloadOllamaModels } from './providers/ollama'
 import { openSecret, sealSecret } from './secrets'
@@ -158,6 +160,17 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   ipcMain.handle('update:check', async () => checkForUpdates())
   ipcMain.handle('update:download', async () => downloadUpdate())
   ipcMain.handle('update:install', async (): Promise<void> => installUpdate())
+
+  // Cached answers are an optimisation, never data the reader authored, so
+  // clearing them needs no confirmation and cannot lose a lookup — it only
+  // costs the next request a full inference.
+  ipcMain.handle('cache:stats', async (): Promise<CacheStats> => lookupCache.stats())
+
+  ipcMain.handle('cache:clear', async (): Promise<CacheStats> => {
+    lookupCache.clear()
+    await lookupCache.flush()
+    return lookupCache.stats()
+  })
 
   // The window is frameless on Linux and Windows, so the title bar draws its
   // own controls and these are the only things keeping them functional.

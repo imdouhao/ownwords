@@ -24,6 +24,7 @@ exported, and the app now builds into desktop packages.
 - Answers stream in: the headword and IPA appear in about a second instead of waiting for the whole entry
 - Personalised examples shaped by your profile
 - Bookmark any entry; saved snapshots open instantly and work offline
+- Filter saved entries and history by text — definitions and collocations included — or by kind
 - Export the saved collection as Markdown or JSON
 - Regenerate replaces only the examples, avoiding the ones already on screen, for every entry kind
 - Related words, collocations, and idioms are clickable and open their own entry
@@ -35,9 +36,9 @@ exported, and the app now builds into desktop packages.
 - Installers for Linux (AppImage, deb) and Windows (NSIS) built by CI; DMG target configured
   for macOS
 - Checks for a newer release after launch, and downloads one only when asked
+- Settings reports what the lookup and speech caches hold, and can clear either
 
-The v1 feature set is complete. Next: release polish such as code signing, auto-update, and
-final UX passes.
+The v1 feature set is complete. Next: release polish such as code signing, and final UX passes.
 
 ## Download
 

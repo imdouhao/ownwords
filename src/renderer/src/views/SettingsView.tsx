@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   Check,
   Cloud,
+  Database,
   Download,
   Gem,
   KeyRound,
@@ -14,9 +15,12 @@ import {
   Zap
 } from 'lucide-react'
 import type { ProviderId, ThemeMode } from '@shared/types'
+import type { CacheStats } from '@shared/api'
+import { countLabel, formatBytes } from '@shared/format'
 import { useAppStore } from '@/store/useAppStore'
 import { useTtsStore } from '@/store/useTtsStore'
 import { VOICES } from '@/lib/voices'
+import { audioCacheStats, clearAudioCache } from '@/lib/tts'
 import { cn } from '@/lib/utils'
 
 const THEMES: { id: ThemeMode; label: string }[] = [
@@ -101,6 +105,50 @@ function Hint({ children }: { children: React.ReactNode }): React.JSX.Element {
 const inputClass =
   'w-full rounded-lg border border-line bg-elevated px-3 py-2 text-[12.5px] text-ink outline-none transition-colors placeholder:text-faint focus:border-accent/60'
 
+/**
+ * One cache row. The button label doubles as the accessible name, so the two
+ * rows never read as the same control to a screen reader or a test.
+ */
+function StorageRow({
+  icon,
+  title,
+  detail,
+  action,
+  clearing,
+  disabled,
+  onClear
+}: {
+  icon: React.ReactNode
+  title: string
+  detail: string
+  action: string
+  clearing: boolean
+  disabled: boolean
+  onClear: () => void
+}): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-3 py-3">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line/60 bg-elevated text-muted">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12px] text-ink">{title}</span>
+        <span className="block truncate text-[10.5px] text-faint">{detail}</span>
+      </span>
+      <button
+        type="button"
+        onClick={onClear}
+        disabled={disabled || clearing}
+        aria-label={action}
+        className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11px] text-muted transition-colors hover:text-ink disabled:opacity-40"
+      >
+        {clearing ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
+        {clearing ? 'Clearing…' : 'Clear'}
+      </button>
+    </div>
+  )
+}
+
 export function SettingsView(): React.JSX.Element {
   const settings = useAppStore((state) => state.settings)
   const appInfo = useAppStore((state) => state.appInfo)
@@ -125,6 +173,45 @@ export function SettingsView(): React.JSX.Element {
   const [test, setTest] = useState<TestState>({ phase: 'idle' })
   const [keyInput, setKeyInput] = useState('')
   const [encrypted, setEncrypted] = useState<boolean | null>(null)
+  const [lookupCache, setLookupCache] = useState<CacheStats | null>(null)
+  const [audio, setAudio] = useState<{ clips: number; bytes: number } | null>(null)
+  const [clearing, setClearing] = useState<'lookups' | 'audio' | null>(null)
+
+  // Both caches live in different places — one in userData, one in the
+  // renderer's Cache Storage — so neither is part of the hydrated store.
+  const refreshStorage = useCallback(async () => {
+    setAudio(audioCacheStats())
+    try {
+      setLookupCache(await window.ownwords.getCacheStats())
+    } catch {
+      // A failed probe leaves the row saying "Checking…" rather than lying.
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshStorage()
+  }, [refreshStorage])
+
+  const clearLookups = async (): Promise<void> => {
+    setClearing('lookups')
+    try {
+      setLookupCache(await window.ownwords.clearLookupCache())
+      showToast('Cached explanations cleared')
+    } finally {
+      setClearing(null)
+    }
+  }
+
+  const clearAudio = async (): Promise<void> => {
+    setClearing('audio')
+    try {
+      await clearAudioCache()
+      setAudio(audioCacheStats())
+      showToast('Cached speech cleared')
+    } finally {
+      setClearing(null)
+    }
+  }
 
   const isMock = settings.provider === 'mock'
   const usingCloud = settings.provider === 'openai'
@@ -591,6 +678,44 @@ export function SettingsView(): React.JSX.Element {
               Cached in this app after the first download. Playback needs no network afterwards.
             </p>
           </div>
+        </Card>
+
+        <Card
+          title="Storage"
+          description="Both caches are derived data. Clearing one costs a single regeneration, never a saved word."
+        >
+          <div className="divide-y divide-line/60 rounded-xl border border-line/70 bg-elevated/30 px-4">
+            <StorageRow
+              icon={<Database size={12} />}
+              title="Cached explanations"
+              detail={
+                lookupCache
+                  ? `${countLabel(lookupCache.entries, 'lookup')} · ${formatBytes(lookupCache.bytes)}`
+                  : 'Checking…'
+              }
+              action="Clear cached explanations"
+              clearing={clearing === 'lookups'}
+              disabled={!lookupCache || lookupCache.entries === 0}
+              onClear={() => void clearLookups()}
+            />
+            <StorageRow
+              icon={<Volume2 size={12} />}
+              title="Spoken audio"
+              detail={
+                audio
+                  ? `${countLabel(audio.clips, 'clip')} · ${formatBytes(audio.bytes)}`
+                  : 'Checking…'
+              }
+              action="Clear spoken audio"
+              clearing={clearing === 'audio'}
+              disabled={!audio || audio.clips === 0}
+              onClear={() => void clearAudio()}
+            />
+          </div>
+          <Hint>
+            Clearing explanations makes the next lookup a full inference again — several seconds on
+            a local model. Your saved words, history, and the downloaded voice model all stay.
+          </Hint>
         </Card>
 
         <Card

@@ -154,6 +154,47 @@ test('restores a removed bookmark and confirms before clearing history', async (
   await expect(page.getByText('Nothing yet. Your lookups will collect here.')).toBeVisible()
 })
 
+test('filters the saved collection by text and kind', async () => {
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await lookup('attenuate')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(page.getByRole('button', { name: 'Remove from saved' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Saved', exact: true }).click()
+  const filter = page.getByRole('textbox', { name: /Search saved words/ })
+  await expect(page.getByRole('button', { name: /serendipity/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /attenuate/ })).toBeVisible()
+
+  await filter.fill('serend')
+  await expect(page.getByRole('button', { name: /serendipity/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /attenuate/ })).toHaveCount(0)
+  await expect(page.getByText('1 of 2')).toBeVisible()
+
+  // A word inside a definition is searchable, not only the headword.
+  await filter.fill('reduce')
+  await expect(page.getByRole('button', { name: /attenuate/ })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await page.getByRole('button', { name: 'Sentences', exact: true }).click()
+  await expect(page.getByText('No saved entries of that kind')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear filter', exact: true }).click()
+  await expect(page.getByRole('button', { name: /serendipity/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /attenuate/ })).toBeVisible()
+})
+
+test('filters history by what was typed', async () => {
+  await page.getByRole('button', { name: 'History', exact: true }).click()
+  const filter = page.getByRole('textbox', { name: 'Search what you looked up' })
+  await expect(page.getByRole('button', { name: /attenuate/ })).toBeVisible()
+
+  await filter.fill('zzz')
+  await expect(page.getByText(/Nothing you looked up matches/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByRole('button', { name: /attenuate/ })).toBeVisible()
+})
+
 test('focuses search with Ctrl+K and clears with Escape', async () => {
   await page.getByRole('button', { name: 'Look up' }).click()
   await page.keyboard.press('Control+k')

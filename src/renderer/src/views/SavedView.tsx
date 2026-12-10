@@ -1,7 +1,10 @@
-import { useState } from 'react'
-import { ArrowUpRight, Bookmark, Download, FileText, Loader2, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowUpRight, Bookmark, Download, FileText, Loader2, SearchX, Trash2 } from 'lucide-react'
 import type { EntryKind } from '@shared/types'
+import { EMPTY_FILTER, filterSaved, isFilterActive } from '@shared/collection'
+import type { CollectionFilter } from '@shared/collection'
 import { useAppStore } from '@/store/useAppStore'
+import { CollectionFilterBar } from '@/components/CollectionFilterBar'
 import { cn, relativeTime } from '@/lib/utils'
 
 const KIND_STYLE: Record<EntryKind, string> = {
@@ -17,6 +20,10 @@ export function SavedView(): React.JSX.Element {
   const exportSaved = useAppStore((state) => state.exportSaved)
 
   const [exporting, setExporting] = useState<'markdown' | 'json' | null>(null)
+  const [filter, setFilter] = useState<CollectionFilter>(EMPTY_FILTER)
+
+  const visible = useMemo(() => filterSaved(saved, filter), [saved, filter])
+  const filtering = isFilterActive(filter)
 
   const runExport = async (format: 'markdown' | 'json'): Promise<void> => {
     setExporting(format)
@@ -72,7 +79,17 @@ export function SavedView(): React.JSX.Element {
         )}
       </div>
 
-      <div className="mt-7">
+      {saved.length > 0 && (
+        <CollectionFilterBar
+          filter={filter}
+          onChange={(patch) => setFilter((current) => ({ ...current, ...patch }))}
+          placeholder="Search saved words, or any word in a definition"
+          shown={visible.length}
+          total={saved.length}
+        />
+      )}
+
+      <div className={cn(filtering ? 'mt-4' : 'mt-7')}>
         {saved.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line/80 p-10 text-center">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-elevated text-muted">
@@ -84,9 +101,27 @@ export function SavedView(): React.JSX.Element {
               can be exported.
             </p>
           </div>
+        ) : visible.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-line/80 p-9 text-center">
+            <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-elevated text-muted">
+              <SearchX size={18} />
+            </span>
+            <p className="mt-3 text-[13px] text-ink">
+              {filter.query.trim()
+                ? `No saved entries match “${filter.query.trim()}”`
+                : 'No saved entries of that kind'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setFilter(EMPTY_FILTER)}
+              className="mt-2.5 rounded-lg px-2.5 py-1.5 text-[11.5px] text-accent transition-colors hover:bg-accent-soft"
+            >
+              Clear filter
+            </button>
+          </div>
         ) : (
           <ul className="divide-y divide-line/60">
-            {saved.map((item) => {
+            {visible.map((item) => {
               const definition =
                 item.entry.senses[0]?.definition ?? item.entry.sentence?.meaning ?? ''
               return (
@@ -140,6 +175,7 @@ export function SavedView(): React.JSX.Element {
 
       {saved.length > 0 && (
         <p className="mt-4 text-[10px] leading-relaxed text-faint">
+          {filtering && 'Exports still include every saved entry, not only the ones shown. '}
           Exports use the saved snapshots, so they include the examples you saved. Markdown is
           human-readable; JSON keeps the full entry data.
         </p>

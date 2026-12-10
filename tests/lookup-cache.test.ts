@@ -170,4 +170,20 @@ describe('lookup cache', () => {
     expect(cache.get('k')).toBeUndefined()
     expect(JSON.parse(readFileSync(cachePath(), 'utf8')).entries).toEqual([])
   })
+
+  it('reports what is stored, and reports zero when there is no file yet', async () => {
+    const cache = await launch()
+    await cache.load()
+    // Before anything is written the file does not exist; the card must not
+    // claim a cache it cannot see.
+    expect(await cache.stats()).toEqual({ entries: 0, bytes: 0 })
+
+    cache.set('k', makeEntry('lucid'))
+    await cache.flush()
+
+    const stats = await cache.stats()
+    expect(stats.entries).toBe(1)
+    expect(stats.bytes).toBeGreaterThan(0)
+    expect(stats.bytes).toBe(readFileSync(cachePath(), 'utf8').length)
+  })
 })

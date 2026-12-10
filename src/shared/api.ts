@@ -36,6 +36,12 @@ export interface SaveSecretResult {
   encrypted: boolean
 }
 
+/** Size of the on-disk lookup cache, so Settings can report it honestly. */
+export interface CacheStats {
+  entries: number
+  bytes: number
+}
+
 export interface LookupOptions {
   force?: boolean
   /** Example sentences already shown to the reader; regeneration must avoid them. */
@@ -72,6 +78,8 @@ export interface OwnwordsApi {
   testProvider(): Promise<ProviderTestResult>
   saveApiKey(value: string): Promise<SaveSecretResult>
   getSecretStatus(): Promise<SecretStatus>
+  getCacheStats(): Promise<CacheStats>
+  clearLookupCache(): Promise<CacheStats>
   getUpdateStatus(): Promise<UpdateStatus>
   checkForUpdates(): Promise<UpdateStatus>
   downloadUpdate(): Promise<UpdateStatus>

@@ -95,6 +95,21 @@ export function clear(): void {
 }
 
 /**
+ * What is on disk right now, for the Settings card. The byte count is the file
+ * itself rather than a sum of estimates, so what the reader sees is what
+ * deleting it would reclaim.
+ */
+export async function stats(): Promise<{ entries: number; bytes: number }> {
+  let bytes = 0
+  try {
+    bytes = (await fs.stat(filePath())).size
+  } catch {
+    // No cache file yet, or it is being replaced by a rename.
+  }
+  return { entries: entries.size, bytes }
+}
+
+/**
  * Answers written for an older profile version can never be served again — the
  * version only increases — so drop them instead of letting them hold slots
  * until LRU eviction pushes them out.

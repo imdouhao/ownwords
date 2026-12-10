@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
+  CacheStats,
   ExportFormat,
   ExportResult,
   LookupOptions,
@@ -49,6 +50,8 @@ const api: OwnwordsApi = {
   saveApiKey: (value: string) =>
     ipcRenderer.invoke('secret:set', value) as Promise<SaveSecretResult>,
   getSecretStatus: () => ipcRenderer.invoke('secret:status') as Promise<SecretStatus>,
+  getCacheStats: () => ipcRenderer.invoke('cache:stats') as Promise<CacheStats>,
+  clearLookupCache: () => ipcRenderer.invoke('cache:clear') as Promise<CacheStats>,
   getUpdateStatus: () => ipcRenderer.invoke('update:status') as Promise<UpdateStatus>,
   checkForUpdates: () => ipcRenderer.invoke('update:check') as Promise<UpdateStatus>,
   downloadUpdate: () => ipcRenderer.invoke('update:download') as Promise<UpdateStatus>,
