@@ -47,7 +47,7 @@ Prebuilt installers are attached to every tagged release on the
 | macOS, Apple silicon | `Ownwords-<version>-arm64.dmg` |
 | macOS, Intel | `Ownwords-<version>-x64.dmg` |
 | Windows | `Ownwords-<version>-x64.exe` |
-| Linux | `Ownwords-<version>-x64.AppImage` or `Ownwords-<version>-amd64.deb` |
+| Linux | `Ownwords-<version>-x86_64.AppImage` or `Ownwords-<version>-amd64.deb` |
 
 These builds are **not code-signed yet**. macOS refuses the first launch: right-click the app
 and choose *Open*, or run `xattr -dr com.apple.quarantine /Applications/Ownwords.app`. Windows
@@ -219,6 +219,10 @@ keeps the ONNX Runtime WASM assets unpacked from the asar so local voice still w
 GitHub Release (plus the `latest*.yml` update metadata), while a manual run just attaches the
 installers to the workflow run. A tag must match the version in `package.json`, and the workflow
 fails the build if it doesn't. `ci.yml` separately runs typecheck and tests on every push.
+
+The macOS leg needs a macOS runner, which GitHub Free only provides to public repositories. On a
+private repo the job is skipped unless a `BUILD_MACOS=true` repository variable says one is
+available, so a missing runner cannot turn the whole run red.
 
 ## How it fits together
 
