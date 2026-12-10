@@ -22,6 +22,7 @@ import { createProvider } from './providers'
 import { unloadOllamaModels } from './providers/ollama'
 import { openSecret, sealSecret } from './secrets'
 import * as store from './store'
+import { checkForUpdates, downloadUpdate, getUpdateStatus, installUpdate } from './updater'
 
 const TITLEBAR_COLORS = {
   dark: { color: '#0b0c0f', symbolColor: '#8b93a7' },
@@ -175,6 +176,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   ipcMain.handle('theme:titlebar', async (_event, mode: 'dark' | 'light'): Promise<void> => {
     applyTitleBar(getWindow(), mode)
   })
+
+  ipcMain.handle('update:status', async () => getUpdateStatus())
+  ipcMain.handle('update:check', async () => checkForUpdates())
+  ipcMain.handle('update:download', async () => downloadUpdate())
+  ipcMain.handle('update:install', async (): Promise<void> => installUpdate())
 }
 
 export function applyInitialTitleBar(win: BrowserWindow, theme: Settings['theme']): void {

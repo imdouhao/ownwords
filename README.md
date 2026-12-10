@@ -34,6 +34,7 @@ exported, and the app now builds into desktop packages.
 - Light, dark, and system themes
 - Installers for Linux (AppImage, deb) and Windows (NSIS) built by CI; DMG target configured
   for macOS
+- Checks for a newer release after launch, and downloads one only when asked
 
 The v1 feature set is complete. Next: release polish such as code signing, auto-update, and
 final UX passes.
@@ -225,6 +226,23 @@ fails the build if it doesn't. `ci.yml` separately runs typecheck and tests on e
 The macOS leg needs a macOS runner, which GitHub Free only provides to public repositories. On a
 private repo the job is skipped unless a `BUILD_MACOS=true` repository variable says one is
 available, so a missing runner cannot turn the whole run red.
+
+## Updates
+
+A packaged build checks the GitHub release feed about eight seconds after launch. If a newer
+version exists, Settings says so and offers a **Download** button; once the file is on disk the
+button becomes **Restart and install**. Nothing downloads on its own — an installer is 100 MB or
+more, so it waits to be asked. The startup check is silent unless it finds something; a check you
+trigger yourself reports its failures, translated out of updater noise.
+
+Only the AppImage and the NSIS installer can replace themselves. A `.deb` belongs to the system
+package manager, and development runs have no feed at all, so both report that instead of
+offering a button. Update metadata (`latest.yml`, `latest-linux.yml`) is uploaded by the release
+workflow alongside the installers.
+
+Two things stop this working today, both consequences of the repository being private: the feed
+needs a token the app does not carry, so checks resolve to "no update feed", and there is no
+macOS build to update in the first place.
 
 ## How it fits together
 

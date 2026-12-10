@@ -1,5 +1,18 @@
 import { useState } from 'react'
-import { Check, Cloud, Download, Gem, KeyRound, Loader2, PlugZap, Trash2, Volume2, Zap } from 'lucide-react'
+import {
+  Check,
+  Cloud,
+  Download,
+  Gem,
+  KeyRound,
+  Loader2,
+  PlugZap,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  Volume2,
+  Zap
+} from 'lucide-react'
 import type { ProviderId, ThemeMode } from '@shared/types'
 import { useAppStore } from '@/store/useAppStore'
 import { useTtsStore } from '@/store/useTtsStore'
@@ -96,6 +109,10 @@ export function SettingsView(): React.JSX.Element {
   const setTheme = useAppStore((state) => state.setTheme)
   const refreshSecretStatus = useAppStore((state) => state.refreshSecretStatus)
   const showToast = useAppStore((state) => state.showToast)
+  const update = useAppStore((state) => state.update)
+  const checkUpdate = useAppStore((state) => state.checkUpdate)
+  const downloadUpdate = useAppStore((state) => state.downloadUpdate)
+  const installUpdate = useAppStore((state) => state.installUpdate)
 
   const ttsStatus = useTtsStore((state) => state.status)
   const ttsProgress = useTtsStore((state) => state.progress)
@@ -113,6 +130,36 @@ export function SettingsView(): React.JSX.Element {
   const usingCloud = settings.provider === 'openai'
   const endpointKey = usingCloud ? 'openai' : 'ollama'
   const endpoint = settings.endpoints[endpointKey]
+
+  const version = appInfo?.version ?? '—'
+  const updating = update.state === 'checking' || update.state === 'downloading'
+
+  const updateTitle =
+    update.state === 'checking'
+      ? 'Checking for updates…'
+      : update.state === 'downloading'
+        ? `Downloading ${update.version ?? 'the new version'} · ${update.percent ?? 0}%`
+        : update.state === 'available'
+          ? `Version ${update.version} is available`
+          : update.state === 'ready'
+            ? `Version ${update.version} is ready to install`
+            : update.state === 'current'
+              ? `Version ${version} is the latest`
+              : update.state === 'error'
+                ? 'The update check did not finish'
+                : `Version ${version}`
+
+  const updateHint =
+    update.message ??
+    (update.state === 'available'
+      ? 'Nothing changes until you restart, so you can keep looking words up.'
+      : update.state === 'ready'
+        ? 'Restarting closes Ownwords and reopens the new version. Saved words and history are kept.'
+        : update.state === 'downloading'
+          ? 'You can keep using the app while it downloads.'
+          : update.supported
+            ? 'Checked against the GitHub release feed shortly after launch.'
+            : 'Install a newer build from the releases page when one appears.')
 
   const updateEndpoint = (value: string): void => {
     void updateSettings({ endpoints: { ...settings.endpoints, [endpointKey]: value } })
@@ -531,6 +578,79 @@ export function SettingsView(): React.JSX.Element {
             <p className="mt-2 text-[10px] leading-relaxed text-faint">
               Cached in this app after the first download. Playback needs no network afterwards.
             </p>
+          </div>
+        </Card>
+
+        <Card
+          title="Updates"
+          description="Ownwords looks for a newer build shortly after launch. Downloading is always your call."
+        >
+          <div className="rounded-xl border border-line/70 bg-elevated/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-[12px] text-ink">
+                  <RefreshCw size={12} className="text-accent" />
+                  {updateTitle}
+                </p>
+                <p className="mt-1 text-[10.5px] leading-relaxed text-faint">{updateHint}</p>
+              </div>
+
+              {update.state === 'available' && (
+                <button
+                  type="button"
+                  onClick={() => void downloadUpdate()}
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+                >
+                  <Download size={12} />
+                  Download
+                </button>
+              )}
+
+              {update.state === 'ready' && (
+                <button
+                  type="button"
+                  onClick={installUpdate}
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-[11.5px] text-accent-ink transition-opacity hover:opacity-90"
+                >
+                  <RotateCcw size={12} />
+                  Restart and install
+                </button>
+              )}
+
+              {updating && (
+                <button
+                  type="button"
+                  disabled
+                  className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[11.5px] text-muted opacity-60"
+                >
+                  <Loader2 size={12} className="animate-spin" />
+                  {update.state === 'checking' ? 'Checking…' : 'Downloading…'}
+                </button>
+              )}
+
+              {update.supported &&
+                !updating &&
+                update.state !== 'available' &&
+                update.state !== 'ready' && (
+                  <button
+                    type="button"
+                    onClick={() => void checkUpdate()}
+                    className="flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-elevated px-3 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink"
+                  >
+                    <RefreshCw size={12} />
+                    {update.state === 'current' ? 'Check again' : 'Check for updates'}
+                  </button>
+                )}
+            </div>
+
+            {update.state === 'downloading' && (
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line/60">
+                <div
+                  className="h-full rounded-full bg-accent transition-[width] duration-150"
+                  style={{ width: `${Math.max(2, update.percent ?? 0)}%` }}
+                />
+              </div>
+            )}
           </div>
         </Card>
 

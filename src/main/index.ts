@@ -4,6 +4,7 @@ import { autoConfigureProvider, warmConfiguredProvider } from './autoprovider'
 import { applyInitialTitleBar, registerIpc } from './ipc'
 import * as lookupCache from './lookup-cache'
 import * as store from './store'
+import { initUpdater, scheduleStartupCheck } from './updater'
 
 if (!app.isPackaged) {
   app.commandLine.appendSwitch('remote-debugging-port', '9222')
@@ -76,6 +77,7 @@ function createWindow(): void {
 }
 
 registerIpc(() => mainWindow)
+initUpdater(() => mainWindow)
 
 app.on('second-instance', () => {
   if (!mainWindow) return
@@ -92,6 +94,10 @@ app.whenReady().then(async () => {
   // Load the voice-adjacent Ollama model while the window paints, so the first
   // lookup is not stuck behind a cold model load.
   void warmConfiguredProvider()
+
+  // Late enough not to compete with the first paint or the first lookup, and
+  // silent: a failure here is nobody's business until they ask.
+  scheduleStartupCheck()
 
   nativeTheme.on('updated', () => {
     void store.getSettings().then((settings) => {

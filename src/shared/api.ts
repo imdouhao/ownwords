@@ -7,6 +7,7 @@ import type {
   SavedEntry,
   Settings
 } from './types'
+import type { UpdateStatus } from './update'
 
 export type ExportFormat = 'markdown' | 'json'
 
@@ -68,4 +69,14 @@ export interface OwnwordsApi {
   testProvider(): Promise<ProviderTestResult>
   saveApiKey(value: string): Promise<SaveSecretResult>
   getSecretStatus(): Promise<SecretStatus>
+  getUpdateStatus(): Promise<UpdateStatus>
+  checkForUpdates(): Promise<UpdateStatus>
+  downloadUpdate(): Promise<UpdateStatus>
+  /** Hands over to the installer; the app quits, so nothing is awaited. */
+  installUpdate(): void
+  /**
+   * Subscribe to update progress. Registered once per window; later mounts
+   * must not stack listeners.
+   */
+  onUpdateStatus(listener: (status: UpdateStatus) => void): void
 }

@@ -10,6 +10,7 @@ import type {
   ThemeMode
 } from '@shared/types'
 import type { ExportFormat, ExportResult, LookupOptions, LookupProgress, SecretStatus } from '@shared/api'
+import type { UpdateStatus } from '@shared/update'
 import { DEFAULT_SETTINGS } from '@shared/defaults'
 import { partialEntry } from '@shared/partial-entry'
 import { applyTheme } from '@/lib/theme'
@@ -22,6 +23,7 @@ interface AppState {
   profile: Profile | null
   appInfo: AppInfo | null
   secretStatus: SecretStatus
+  update: UpdateStatus
   entry: Entry | null
   /** Half-written entry, shown while the model is still generating. */
   partial: Entry | null
@@ -49,12 +51,16 @@ interface AppState {
   setTheme: (theme: ThemeMode) => Promise<void>
   updateSettings: (patch: Partial<Settings>) => Promise<void>
   refreshSecretStatus: () => Promise<void>
+  checkUpdate: () => Promise<void>
+  downloadUpdate: () => Promise<void>
+  installUpdate: () => void
   showToast: (message: string) => void
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined
 let activeRequestId = ''
 let progressSubscribed = false
+let updateSubscribed = false
 
 function friendlyError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error)
@@ -70,6 +76,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   profile: null,
   appInfo: null,
   secretStatus: { openai: false },
+  update: { state: 'idle', supported: false },
   entry: null,
   partial: null,
   query: '',
@@ -86,6 +93,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       progressSubscribed = true
       window.ownwords.onLookupProgress((progress) => get().applyLookupProgress(progress))
     }
+    if (!updateSubscribed) {
+      updateSubscribed = true
+      window.ownwords.onUpdateStatus((next) => set({ update: next }))
+    }
     const [settings, profile, history, saved, appInfo, secretStatus] = await Promise.all([
       window.ownwords.getSettings(),
       window.ownwords.getProfile(),
@@ -96,6 +107,13 @@ export const useAppStore = create<AppState>((set, get) => ({
     ])
     set({ settings, profile, history, saved, appInfo, secretStatus, hydrated: true })
     applyTheme(settings.theme)
+
+    // The startup check may have finished while the window was still loading.
+    // Do not clobber a status that arrived by push in the meantime.
+    const seen = get().update
+    void window.ownwords.getUpdateStatus().then((update) => {
+      if (get().update === seen) set({ update })
+    })
   },
 
   setView: (view) => set({ view }),
@@ -225,6 +243,18 @@ export const useAppStore = create<AppState>((set, get) => ({
   refreshSecretStatus: async () => {
     const secretStatus = await window.ownwords.getSecretStatus()
     set({ secretStatus })
+  },
+
+  checkUpdate: async () => {
+    set({ update: await window.ownwords.checkForUpdates() })
+  },
+
+  downloadUpdate: async () => {
+    set({ update: await window.ownwords.downloadUpdate() })
+  },
+
+  installUpdate: () => {
+    window.ownwords.installUpdate()
   },
 
   showToast: (message) => {

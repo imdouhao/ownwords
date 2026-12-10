@@ -18,6 +18,7 @@ import type {
   SavedEntry,
   Settings
 } from '@shared/types'
+import type { UpdateStatus } from '@shared/update'
 
 const api: OwnwordsApi = {
   lookup: (input: string, options?: LookupOptions) =>
@@ -48,7 +49,16 @@ const api: OwnwordsApi = {
   testProvider: () => ipcRenderer.invoke('provider:test') as Promise<ProviderTestResult>,
   saveApiKey: (value: string) =>
     ipcRenderer.invoke('secret:set', value) as Promise<SaveSecretResult>,
-  getSecretStatus: () => ipcRenderer.invoke('secret:status') as Promise<SecretStatus>
+  getSecretStatus: () => ipcRenderer.invoke('secret:status') as Promise<SecretStatus>,
+  getUpdateStatus: () => ipcRenderer.invoke('update:status') as Promise<UpdateStatus>,
+  checkForUpdates: () => ipcRenderer.invoke('update:check') as Promise<UpdateStatus>,
+  downloadUpdate: () => ipcRenderer.invoke('update:download') as Promise<UpdateStatus>,
+  installUpdate: () => {
+    void ipcRenderer.invoke('update:install')
+  },
+  onUpdateStatus: (listener: (status: UpdateStatus) => void) => {
+    ipcRenderer.on('update:status', (_event, status: UpdateStatus) => listener(status))
+  }
 }
 
 contextBridge.exposeInMainWorld('ownwords', api)
