@@ -16,7 +16,14 @@ import { EntrySchema, type Entry } from '@shared/types'
  */
 
 const CACHE_FILE = 'lookup-cache.json'
-const FORMAT_VERSION = 1
+/**
+ * Bumped when the instructions change what a correct answer looks like, so the
+ * app does not keep serving answers written to the old rules.
+ *
+ * 2: the prompt learned about corrections. Answers generated before it defined
+ *    a mangled phrase (“the whole ten yards”) as if it were real English.
+ */
+const FORMAT_VERSION = 2
 /** ~1 KB per entry, so this stays well under a megabyte on disk. */
 const MAX_ENTRIES = 300
 

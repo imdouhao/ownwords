@@ -33,6 +33,28 @@ around three, then examples, collocations, and related words as they close. A pa
 answer still goes through the same validation and repair. Other providers fall back to a single
 request.
 
+## Corrections
+
+A lookup is answered for the expression the reader meant, not always the one they typed. `Entry`
+carries an optional `correction: {input, note}`: `input` is the query itself, filled by the main
+process so no model can rewrite history, and `note` is the model's one-line explanation of the change.
+`headword` is the standard form. The card shows the note above the headword, the saved list shows
+`headword`, and history shows both when they differ.
+
+Four rules keep it honest:
+
+- A correction is dropped when `headword` is the reader's wording up to case, punctuation, and
+  spacing (`samePhrase` in `src/shared/phrase.ts`), so a lookup that changed nothing announces
+  nothing.
+- A model that changes the headword but writes no note gets no banner. Silent normalisation is
+  common, and inventing a note for it would claim a correction that may not be one.
+- The prompt says the same thing twice: once as a "step one" block ahead of the rules, once inside
+  them. This is measured, not accidental. `qwen2.5:7b` knows “the whole nine yards” when asked
+  directly, yet defines “the whole ten yards” as if it were real English with either half of the
+  instruction alone; both together fix it. Removing the repetition brings the bug back.
+- `FORMAT_VERSION` in `lookup-cache.ts` is 2. Answers cached under version 1 were written to the old
+  instructions and would keep serving a definition for wording nobody uses.
+
 ## Lookup cache
 
 Lookups are cached on disk, so a word looked up yesterday opens instantly today instead of spending

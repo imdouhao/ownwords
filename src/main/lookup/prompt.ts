@@ -8,6 +8,7 @@ export interface ChatMessage {
 const SHAPE = `{
   "kind": "word" | "phrase" | "sentence",
   "headword": string,
+  "correction": {"note": string} | null,
   "ipa": string | null,
   "syllables": string | null,
   "cefr": "A1" | "A2" | "B1" | "B2" | "C1" | "C2" | null,
@@ -50,13 +51,28 @@ The reader pressed Regenerate and wants fresh examples. Write 2-4 new example se
 ${avoidExamples.map((example) => `- ${example}`).join('\n')}
 Keep the definitions, IPA, etymology, and other fields accurate; they may stay the same.`
     : ''
+  // The correction instructions are deliberately repetitive: once as "step one"
+  // ahead of the rules, then again across the rule list. Measured against
+  // qwen2.5:7b — a model that knows the right idiom when asked directly — either
+  // half alone leaves it defining “the whole ten yards” as if it were real
+  // English; together it returns “the whole nine yards” with a note. Trimming
+  // the repetition reintroduces the bug, so leave it wordy.
   const system = `You are Ownwords, an English dictionary and language coach for one specific person.
 You answer with a single JSON object and nothing else. No prose, no markdown, no code fences.
 
 Return exactly this shape, with every key present:
 ${SHAPE}
 
+Step one, before you write any field: decide what the reader is really asking about. Their wording is not always what they meant. If it is misspelled, or is a near-miss of a fixed expression or a familiar quotation — a wrong word or number, words in the wrong order — then the entry is about the standard form: "headword" is that standard form, not their wording. “the whole ten yards” means they want “the whole nine yards”; “for all intensive purposes” means “for all intents and purposes”. Name the change in "correction", which holds a single short "note" and nothing else — the app already knows what was typed.
+
+Correct only when you are sure. A regional, archaic, or technical form the reader may genuinely have meant is not a mistake, and neither is a variant spelling (colour/color): keep their wording and leave "correction" null. Never write a definition for wording that nobody uses — naming the expression they meant is the answer.
+
 Rules:
+- When step one applies, set "headword" to the standard form and put a short note in "correction", for example {"note": "The idiom is “the whole nine yards”, not “ten”."}. Leave "correction" null on every other lookup.
+- "correction" holds only a "note". Do not repeat the reader's wording in it; the app already knows what was typed.
+- Correct only when you are sure. A regional, archaic, or technical form the reader may genuinely have meant is not a mistake: keep it as the headword and leave "correction" null. Variant spellings such as colour/color are both correct, so keep the reader's own.
+- When you do correct, every field describes the corrected expression. Never explain the mistaken wording as if it were a second definition.
+- Every field describes the expression named by "headword". After a correction, never explain the mistaken wording as if it were a second definition.
 - kind is "word" for a single word, "phrase" for a fixed expression or idiom, "sentence" for a full sentence the person pasted. If the input ends with a full stop, question mark or exclamation mark, it is always a sentence, even when it is also an idiom.
 - For a word or phrase: give 1-2 senses. Each definition is plain modern English, under 14 words, and never uses the headword itself. Write exactly 2 examples, each under 18 words, plus up to 3 collocations and up to 4 related words. Set "sentence" to null.
 - For a sentence: set "senses" to an empty array; "collocations" and "related" may stay relevant. Fill "sentence" with the meaning in plain words (under 20 words), the tone (under 5 words), 2-3 short grammar points (under 12 words each), and any idioms it contains. Put a short note on when it is used in "nuance", or null. Fill "examples" with 1-2 short dialogue exchanges or mini-situations that show the sentence in use, each with a "why" note about the context.

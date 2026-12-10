@@ -5,7 +5,8 @@ import {
   ChevronRight,
   Loader2,
   RefreshCw,
-  Sparkles
+  Sparkles,
+  SpellCheck
 } from 'lucide-react'
 import type { Entry } from '@shared/types'
 import { SpeakButton } from '@/components/SpeakButton'
@@ -151,6 +152,17 @@ export function EntryCard({
       >
         {entry.headword}
       </h1>
+
+      {entry.correction && (
+        <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-accent/25 bg-accent-soft/50 px-3.5 py-2.5">
+          <SpellCheck size={13} className="mt-[3px] shrink-0 text-accent" />
+          <div className="min-w-0 text-[12px] leading-relaxed">
+            <p className="text-[10px] uppercase tracking-[0.14em] text-accent">Corrected</p>
+            <p className="mt-1 text-ink">{entry.correction.note}</p>
+            <p className="mt-1 text-faint">You typed “{entry.correction.input}”</p>
+          </div>
+        </div>
+      )}
 
       {(entry.ipa || entry.syllables) && (
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">

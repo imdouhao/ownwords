@@ -1,4 +1,5 @@
 import { CEFR_LEVELS, type Entry } from './types'
+import { samePhrase } from './phrase'
 
 /**
  * Reads as much of a half-written entry as the model has already produced.
@@ -102,13 +103,16 @@ function arrayRegion(text: string, key: string): { body: string; closed: boolean
     : { body: text.slice(open + 1, end), closed: true }
 }
 
-/** Body of the object that follows `"key"`, or null while it is still open. */
+/** Body of the object that follows `"key"`, or null while it is still open.
+ *  Anchored on `"key": {` so a null field cannot capture the next object's
+ *  fields — `"correction": null` followed by `"senses": [{...}]` used to hand
+ *  back the first sense. */
 function objectRegion(text: string, key: string): string | null {
   const start = keyIndex(text, key)
   if (start === -1) return null
-  const open = text.indexOf('{', start)
-  if (open === -1) return null
-  return completeObjects(text.slice(open))[0] ?? null
+  const match = /^"[^"]*"\s*:\s*\{/.exec(text.slice(start))
+  if (!match) return null
+  return completeObjects(text.slice(start + match[0].length - 1))[0] ?? null
 }
 
 /**
@@ -214,6 +218,17 @@ export function partialEntry(raw: string, fallbackHeadword = ''): Entry | null {
       ? { text: etymologyText, confidence: confidenceMatch[1] as 'low' | 'medium' | 'high' }
       : null
 
+  // The note lands early in the answer, so the banner can appear while the rest
+  // of the entry is still arriving. The typed text is the query, not the model's
+  // opinion of it.
+  const correctionObject = objectRegion(raw, 'correction')
+  const correctionNote = correctionObject ? closedString(correctionObject, 'note') : null
+  const typed = fallbackHeadword.trim()
+  const correction =
+    correctionNote && typed && !samePhrase(headword, typed)
+      ? { input: typed, note: correctionNote }
+      : null
+
   return {
     kind,
     headword,
@@ -226,6 +241,9 @@ export function partialEntry(raw: string, fallbackHeadword = ''): Entry | null {
     etymology,
     examples,
     related,
-    sentence
+    sentence,
+    // A field the model has not written yet simply does not appear, so the
+    // partial stays comparable with a finished entry that has no correction.
+    ...(correction ? { correction } : {})
   }
 }

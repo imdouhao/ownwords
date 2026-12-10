@@ -115,4 +115,39 @@ describe('partialEntry', () => {
   it('agrees with the finished entry once everything has arrived', () => {
     expect(partialEntry(json)).toEqual(EntrySchema.parse(FULL_ENTRY))
   })
+
+  it('shows the correction note before the rest of the answer lands', () => {
+    const partial = partialEntry(
+      '{"kind":"phrase","headword":"the whole nine yards","correction":{"note":"The idiom uses “nine”, not “ten”."},"ipa":"/ðə',
+      'the whole ten yards'
+    )
+
+    expect(partial?.correction).toEqual({
+      input: 'the whole ten yards',
+      note: 'The idiom uses “nine”, not “ten”.'
+    })
+  })
+
+  it('never announces a correction for the reader’s own wording', () => {
+    const partial = partialEntry(
+      '{"kind":"word","headword":"lucid","correction":{"note":"Nothing changed."}',
+      'Lucid'
+    )
+    expect(partial?.correction).toBeUndefined()
+  })
+
+  it('treats a null correction as absent rather than borrowing the next object', () => {
+    const partial = partialEntry(
+      '{"kind":"word","headword":"lucid","correction":null,"senses":[{"pos":"adj","definition":"clear"}]}',
+      'lucid'
+    )
+    expect(partial?.correction).toBeUndefined()
+    expect(partial?.senses[0]?.definition).toBe('clear')
+  })
+
+  it('has no correction key when the model corrected nothing', () => {
+    // The partial must stay deeply equal to a finished entry, which carries
+    // correction: null, so an absent note must not invent the field.
+    expect(partialEntry(json)).not.toHaveProperty('correction')
+  })
 })

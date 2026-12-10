@@ -33,6 +33,17 @@ export const SentenceBreakdownSchema = z.object({
   idioms: z.array(z.string()).default([])
 })
 
+/**
+ * Present only when the headword is not what the reader typed. The main process
+ * always fills `input` from the query itself, so a model cannot invent it.
+ */
+export const CorrectionSchema = z.object({
+  /** Exactly what the reader typed. */
+  input: z.string(),
+  /** One short line naming the change, in the dictionary's voice. */
+  note: z.string()
+})
+
 export const EntrySchema = z.object({
   kind: EntryKind,
   headword: z.string(),
@@ -45,7 +56,8 @@ export const EntrySchema = z.object({
   etymology: EtymologySchema.nullish(),
   examples: z.array(ExampleSchema).default([]),
   related: z.array(RelatedSchema).default([]),
-  sentence: SentenceBreakdownSchema.nullish()
+  sentence: SentenceBreakdownSchema.nullish(),
+  correction: CorrectionSchema.nullish()
 })
 
 export type Entry = z.infer<typeof EntrySchema>
@@ -54,6 +66,7 @@ export type Sense = z.infer<typeof SenseSchema>
 export type Example = z.infer<typeof ExampleSchema>
 export type Etymology = z.infer<typeof EtymologySchema>
 export type SentenceBreakdown = z.infer<typeof SentenceBreakdownSchema>
+export type Correction = z.infer<typeof CorrectionSchema>
 
 export const SavedEntrySchema = z.object({
   id: z.string(),

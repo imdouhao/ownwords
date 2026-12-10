@@ -11,6 +11,7 @@ you prefer. Nothing leaves the app unless you configure a cloud key.
 
 - Word, phrase, and sentence explanations: senses, nuance, examples, collocations, etymology, and
   a breakdown of any idioms inside a sentence
+- Corrects a mistyped or half-remembered phrase to the expression you meant, and says what changed
 - Examples written around your interests, background, and English level
 - Answers stream in, so the headword and pronunciation appear in about a second
 - Local Kokoro voice on the headword, every example, and each sentence block
@@ -106,6 +107,11 @@ interface can save a key or ask whether one exists, never read it back.
 | `Enter` | Look up |
 | `Esc` | Clear the search, or stop playback |
 | `Space` | Play the current headword |
+
+**Mistyped or half-remembered lookups** are answered for the expression you meant: type
+`the whole ten yards` and the entry is *the whole nine yards*, with a note above the headword naming
+the change and the wording you typed. It corrects only when it is sure — dialect, archaic, technical,
+and variant spellings (`colour`/`color`) stay exactly as you wrote them.
 
 **Your profile** (sidebar → Profile) is what makes examples personal: interests with a weight,
 background, goals, and English level. Everything is optional and editable at any time. Changing it

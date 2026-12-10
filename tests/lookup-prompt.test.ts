@@ -24,10 +24,10 @@ const richProfile: Profile = {
 }
 
 describe('buildMessages', () => {
-  it('asks for the fields in the order the card displays them', () => {
-    const text = system(buildMessages('lucid', PROFILE, []))
+  it('asks for the fields in the order the card displays them', () => {    const text = system(buildMessages('lucid', PROFILE, []))
     const order = [
       'headword',
+      'correction',
       'senses',
       'sentence',
       'nuance',
@@ -48,6 +48,20 @@ describe('buildMessages', () => {
     expect(text).toContain('under 14 words')
     expect(text).toContain('up to 3 collocations and up to 4 related words')
     expect(text).toContain('Short is better')
+  })
+
+  it('tells the model to name the standard expression instead of inventing one', () => {
+    const text = system(buildMessages('the whole ten yards', PROFILE, []))
+    // The check has to come before the rules: a 7B model skips it otherwise.
+    expect(text.indexOf('Step one')).toBeGreaterThan(-1)
+    expect(text.indexOf('Step one')).toBeLessThan(text.indexOf('Rules:'))
+    expect(text).toContain('near-miss')
+    expect(text).toContain('“the whole nine yards”')
+    expect(text).toContain('Never write a definition for wording that nobody uses')
+    expect(text).toContain('"correction" holds only a "note"')
+    // The escape hatch that keeps a real dialect, archaic, or variant form intact.
+    expect(text).toContain('Correct only when you are sure')
+    expect(text).toContain('colour/color')
   })
 
   it('describes each interest with its weight', () => {

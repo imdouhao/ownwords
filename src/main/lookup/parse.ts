@@ -1,4 +1,5 @@
-import { EntrySchema, type Entry } from '@shared/types'
+import { EntrySchema, type Correction, type Entry } from '@shared/types'
+import { samePhrase } from '@shared/phrase'
 
 type Dict = Record<string, unknown>
 
@@ -67,6 +68,26 @@ function inferKind(input: string): Entry['kind'] {
   return trimmed.includes(' ') ? 'phrase' : 'word'
 }
 
+/**
+ * A correction is a claim about two strings: what the reader typed, and what the
+ * standard form is. The app knows the first — it is the query — so only the
+ * note is taken from the model. The note is dropped unless it actually says
+ * something, and unless the headword really did change: a model that repeats the
+ * reader's wording must not produce a correction that corrects nothing.
+ */
+function readCorrection(raw: unknown, input: string, headword: string): Correction | null {
+  const note =
+    typeof raw === 'string'
+      ? cleanText(raw)
+      : isRecord(raw)
+        ? cleanText(asText(raw.note) || asText(raw.reason) || asText(raw.explanation))
+        : ''
+  const typed = input.trim()
+  if (!typed || !note) return null
+  if (samePhrase(headword, typed)) return null
+  return { input: typed, note: note.slice(0, 200) }
+}
+
 function coerce(raw: unknown, input: string): Dict {
   const source = isRecord(raw) ? raw : {}
   const out: Dict = { ...source }
@@ -87,6 +108,7 @@ function coerce(raw: unknown, input: string): Dict {
       : (modelKind ?? inferKind(input))
 
   if (!asText(out.headword).trim()) out.headword = input.trim()
+  out.correction = readCorrection(out.correction, input, asText(out.headword))
 
   // Some models put a flat definition at the top level.
   if (!out.senses && (asText(out.definition) || asText(out.meaning))) {
@@ -254,6 +276,9 @@ function cleanEntries(entry: Entry): Entry {
           grammar: entry.sentence.grammar.map(cleanText).filter(Boolean).slice(0, 6),
           idioms: entry.sentence.idioms.map(cleanText).filter(Boolean).slice(0, 6)
         }
+      : null,
+    correction: entry.correction?.note
+      ? { input: entry.correction.input, note: cleanText(entry.correction.note) }
       : null
   }
 }

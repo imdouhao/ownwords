@@ -66,7 +66,8 @@ describe('lookup cache', () => {
 
     expect(existsSync(cachePath())).toBe(true)
     expect(existsSync(join(state.dir, 'ownwords.json'))).toBe(false)
-    expect(JSON.parse(readFileSync(cachePath(), 'utf8')).version).toBe(1)
+    // Keep in step with FORMAT_VERSION in lookup-cache.ts.
+    expect(JSON.parse(readFileSync(cachePath(), 'utf8')).version).toBe(2)
   })
 
   it('caps itself and evicts the oldest entries first', async () => {
@@ -133,7 +134,7 @@ describe('lookup cache', () => {
 
   it('drops entries that no longer satisfy the schema', async () => {
     writeCacheFile({
-      version: 1,
+      version: 2,
       entries: [
         { key: 'good', at: 2, entry: makeEntry('lucid') },
         { key: 'stale', at: 1, entry: { kind: 'word' } }

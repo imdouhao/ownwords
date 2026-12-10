@@ -289,3 +289,84 @@ describe('parseExamples', () => {
     )
   })
 })
+
+describe('corrections', () => {
+  const corrected = (overrides: Record<string, unknown> = {}): string =>
+    JSON.stringify({
+      kind: 'phrase',
+      headword: 'the whole nine yards',
+      correction: { note: 'The idiom uses “nine”, not “ten”.' },
+      senses: [{ pos: 'idiom', definition: 'Everything; the full extent.' }],
+      examples: [{ text: 'She went the whole nine yards for the party.' }],
+      ...overrides
+    })
+
+  it('keeps the note and records the wording the reader actually typed', () => {
+    const entry = parseCandidate(corrected(), 'the whole ten yards')
+
+    expect(typeof entry).not.toBe('string')
+    if (typeof entry === 'string') return
+    expect(entry.headword).toBe('the whole nine yards')
+    expect(entry.correction).toEqual({
+      input: 'the whole ten yards',
+      note: 'The idiom uses “nine”, not “ten”.'
+    })
+  })
+
+  it('takes the typed wording from the query, never from the model', () => {
+    // A model repeating a tidied-up version of the input must not rewrite history.
+    const entry = parseCandidate(
+      corrected({ correction: { input: 'The Whole Ten Yards', note: 'The idiom uses “nine”.' } }),
+      '  the whole ten yards  '
+    )
+
+    expect(typeof entry).not.toBe('string')
+    if (typeof entry === 'string') return
+    expect(entry.correction?.input).toBe('the whole ten yards')
+  })
+
+  it('says nothing when the headword is the reader’s wording', () => {
+    // Case, punctuation, and spacing are not corrections.
+    for (const [headword, input] of [
+      ['lucid', 'Lucid'],
+      ['the whole nine yards', 'The whole nine yards.'],
+      ['attention to detail', 'attention  to detail']
+    ]) {
+      const entry = parseCandidate(
+        corrected({ headword, correction: { note: 'Nothing changed.' } }),
+        input
+      )
+      expect(typeof entry).not.toBe('string')
+      if (typeof entry === 'string') continue
+      expect(entry.correction).toBeNull()
+    }
+  })
+
+  it('ignores an empty, absent, or shapeless correction', () => {
+    for (const correction of [null, '', { note: '   ' }, { reason: '' }, 42]) {
+      const entry = parseCandidate(corrected({ correction }), 'the whole ten yards')
+      expect(typeof entry).not.toBe('string')
+      if (typeof entry === 'string') continue
+      expect(entry.correction).toBeNull()
+    }
+  })
+
+  it('accepts a plain string, which some models prefer', () => {
+    const entry = parseCandidate(corrected({ correction: 'The idiom uses “nine”.' }), 'the whole ten yards')
+
+    expect(typeof entry).not.toBe('string')
+    if (typeof entry === 'string') return
+    expect(entry.correction?.note).toBe('The idiom uses “nine”.')
+  })
+
+  it('leaves a genuine variant alone when the model does not flag it', () => {
+    const entry = parseCandidate(
+      corrected({ headword: 'irregardless', correction: null }),
+      'irregardless'
+    )
+
+    expect(typeof entry).not.toBe('string')
+    if (typeof entry === 'string') return
+    expect(entry.correction).toBeNull()
+  })
+})
