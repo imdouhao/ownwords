@@ -212,3 +212,14 @@ test('cycles the theme from the sidebar', async () => {
   await themeButton.click()
   await expect(themeButton).toHaveAttribute('aria-label', /Theme: system/)
 })
+
+test('reports an empty storage state in Settings', async () => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByText('Cached explanations')).toBeVisible()
+
+  // Preview never writes to the disk cache, so the card must settle on zero.
+  // "Checking…" is what a broken IPC bridge looks like from here.
+  await expect(page.getByText('0 lookups · 0 B')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Clear cached explanations' })).toBeDisabled()
+  await expect(page.getByText('Spoken audio')).toBeVisible()
+})
