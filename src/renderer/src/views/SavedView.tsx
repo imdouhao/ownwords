@@ -1,6 +1,17 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, Bookmark, Download, FileText, Loader2, SearchX, Trash2 } from 'lucide-react'
+import {
+  ArrowUpRight,
+  Bookmark,
+  Download,
+  FileText,
+  Layers,
+  Loader2,
+  SearchX,
+  Table2,
+  Trash2
+} from 'lucide-react'
 import type { EntryKind } from '@shared/types'
+import type { ExportFormat } from '@shared/api'
 import { EMPTY_FILTER, filterSaved, isFilterActive } from '@shared/collection'
 import type { CollectionFilter } from '@shared/collection'
 import { useAppStore } from '@/store/useAppStore'
@@ -13,19 +24,26 @@ const KIND_STYLE: Record<EntryKind, string> = {
   sentence: 'bg-violet-400/10 text-violet-600 dark:text-violet-300'
 }
 
+const EXPORTS: { format: ExportFormat; label: string; icon: typeof FileText }[] = [
+  { format: 'markdown', label: 'Markdown', icon: FileText },
+  { format: 'json', label: 'JSON', icon: Download },
+  { format: 'csv', label: 'CSV', icon: Table2 },
+  { format: 'anki', label: 'Anki', icon: Layers }
+]
+
 export function SavedView(): React.JSX.Element {
   const saved = useAppStore((state) => state.saved)
   const openSaved = useAppStore((state) => state.openSaved)
   const removeSaved = useAppStore((state) => state.removeSaved)
   const exportSaved = useAppStore((state) => state.exportSaved)
 
-  const [exporting, setExporting] = useState<'markdown' | 'json' | null>(null)
+  const [exporting, setExporting] = useState<ExportFormat | null>(null)
   const [filter, setFilter] = useState<CollectionFilter>(EMPTY_FILTER)
 
   const visible = useMemo(() => filterSaved(saved, filter), [saved, filter])
   const filtering = isFilterActive(filter)
 
-  const runExport = async (format: 'markdown' | 'json'): Promise<void> => {
+  const runExport = async (format: ExportFormat): Promise<void> => {
     setExporting(format)
     try {
       await exportSaved(format)
@@ -48,33 +66,24 @@ export function SavedView(): React.JSX.Element {
         </div>
 
         {saved.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void runExport('markdown')}
-              disabled={exporting !== null}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-50"
-            >
-              {exporting === 'markdown' ? (
-                <Loader2 size={12} className="animate-spin" />
-              ) : (
-                <FileText size={12} />
-              )}
-              Markdown
-            </button>
-            <button
-              type="button"
-              onClick={() => void runExport('json')}
-              disabled={exporting !== null}
-              className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-50"
-            >
-              {exporting === 'json' ? (
-                <Loader2 size={12} className="animate-spin" />
-              ) : (
-                <Download size={12} />
-              )}
-              JSON
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {EXPORTS.map(({ format, label, icon: Icon }) => (
+              <button
+                key={format}
+                type="button"
+                onClick={() => void runExport(format)}
+                disabled={exporting !== null}
+                title={`Export as ${label}`}
+                className="flex items-center gap-1.5 rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-50"
+              >
+                {exporting === format ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : (
+                  <Icon size={12} />
+                )}
+                {label}
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -177,7 +186,8 @@ export function SavedView(): React.JSX.Element {
         <p className="mt-4 text-[10px] leading-relaxed text-faint">
           {filtering && 'Exports still include every saved entry, not only the ones shown. '}
           Exports use the saved snapshots, so they include the examples you saved. Markdown is
-          human-readable; JSON keeps the full entry data.
+          human-readable, JSON keeps the full entry data, CSV is one row per entry, and Anki opens
+          as a deck with one card per entry.
         </p>
       )}
     </div>

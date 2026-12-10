@@ -73,7 +73,7 @@ src/main/       Electron main process
   ipc.ts        IPC handlers, including window controls
   store.ts      JSON store for settings, profile, history, saved entries, secrets
   export.ts     native save dialog + file writing
-  export-format.ts  Markdown and JSON formatters
+  export-format.ts  Markdown, JSON, CSV, and Anki formatters
   secrets.ts    OS keyring encryption for API keys
   autoprovider.ts  first-run detection of a reachable model
   mock.ts       built-in sample entries

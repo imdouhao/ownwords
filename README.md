@@ -14,7 +14,7 @@ you prefer. Nothing leaves the app unless you configure a cloud key.
 - Examples written around your interests, background, and English level
 - Answers stream in, so the headword and pronunciation appear in about a second
 - Local Kokoro voice on the headword, every example, and each sentence block
-- Bookmark any entry into an offline collection; export it as Markdown or JSON
+- Bookmark any entry into an offline collection; export it as Markdown, JSON, CSV, or an Anki deck
 - Search your saved words and history by text — definitions included — or by kind
 - Regenerate examples without touching the definition
 - Related words and collocations are clickable and open their own entry
@@ -112,7 +112,17 @@ background, goals, and English level. Everything is optional and editable at any
 offers to refresh the examples of the entry you have open.
 
 **Saved** keeps full snapshots, so those entries open instantly and work offline. **Export** writes
-the collection through the native save dialog as Markdown (readable) or JSON (complete data).
+the collection through the native save dialog:
+
+| Format | What it is for |
+| --- | --- |
+| Markdown | Reading or printing, with headings and lists |
+| JSON | Complete data, if you want to process it |
+| CSV | One row per entry: IPA, senses, examples, collocations, etymology, date saved |
+| Anki | A three-column file: front, back, tags. In Anki choose *Import File*, then map the third column to **Tags** — the tags carry the kind and the CEFR level, so you can filter the deck. |
+
+CSV opens correctly in Excel, IPA included. Exports always use the saved snapshots, so they contain
+the examples you saved even if a filter is active.
 
 **Voice** downloads once — on the first play, or from **Settings → Voice → Download voice** — with
 progress shown. It uses WebGPU when your GPU supports it and falls back to CPU otherwise. After the

@@ -9,7 +9,7 @@ import type {
 } from './types'
 import type { UpdateStatus } from './update'
 
-export type ExportFormat = 'markdown' | 'json'
+export type ExportFormat = 'markdown' | 'json' | 'csv' | 'anki'
 
 export interface ExportResult {
   ok: boolean
