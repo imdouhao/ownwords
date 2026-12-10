@@ -179,12 +179,20 @@ Other scripts:
 npm run build      # typecheck + production build into out/
 npm start          # preview the production build
 npm run typecheck  # node + renderer type checks
+npm test           # vitest, offline and hermetic
+npm run test:watch # the same, re-running on save
 
 npm run pack       # unpacked app in release/ for a quick check
 npm run dist:linux # AppImage + deb into release/
 npm run dist:win   # NSIS installer (build on Windows)
 npm run dist:mac   # DMG (build on macOS)
 ```
+
+The test suite covers the parts that are pure logic: the streaming prefix reader
+(`src/shared/partial-entry.ts`), the JSON repair path (`lookup/parse.ts`), prompt assembly
+(`lookup/prompt.ts`), and the lookup cache (`main/lookup-cache.ts`, against a temporary
+directory). Nothing in it needs Electron, a model, the network, or a display, so it runs in
+under a second. CI runs `typecheck` and `test` on every push.
 
 Linux artifacts:
 

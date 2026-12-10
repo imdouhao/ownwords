@@ -240,12 +240,13 @@ function cleanEntries(entry: Entry): Entry {
     ).slice(0, 8),
     examples,
     related,
-    etymology: entry.etymology
-      ? {
-          text: cleanText(entry.etymology.text),
-          confidence: entry.etymology.confidence
-        }
-      : null,
+    etymology:
+      entry.etymology && cleanText(entry.etymology.text).length > 0
+        ? {
+            text: cleanText(entry.etymology.text),
+            confidence: entry.etymology.confidence
+          }
+        : null,
     sentence: entry.sentence
       ? {
           meaning: cleanText(entry.sentence.meaning),

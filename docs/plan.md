@@ -186,7 +186,7 @@ accidentally left the plan above:
 |---|---|
 | SQLite via `better-sqlite3` | One JSON store in the app's userData — v1 stays free of native modules; SQLite remains the noted migration path |
 | Memory notes with propose/approve | Dropped. Personalisation is profile-only; nothing is inferred behind the user's back |
-| vitest + Playwright smoke tests | No automated suite yet. Verification is `npm run typecheck` plus manual smoke runs; the plan's prompt-assembly, cache-key and schema-repair tests are still unwritten |
+| vitest + Playwright smoke tests | vitest covers the pure logic — prompt assembly, schema repair, the streaming prefix reader, the lookup cache — and CI runs it on every push. The Playwright Electron smoke test is still absent, so nothing exercises the real window |
 | IPA cross-checked against a dictionary API | Not implemented. Model output and the `confidence` flag only |
 | `num_ctx` 8k | 4k. The prompt plus a full entry stays under ~1500 tokens, and 8k made small models spill layers onto the CPU |
 | Card renders after the answer completes | The card streams: headword first, then definitions, then examples and the rest |
