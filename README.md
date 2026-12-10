@@ -32,7 +32,8 @@ exported, and the app now builds into desktop packages.
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes
-- Installers for Linux (AppImage, deb), Windows (NSIS), and macOS (DMG, Intel and Apple silicon)
+- Installers for Linux (AppImage, deb) and Windows (NSIS) built by CI; DMG target configured
+  for macOS
 
 The v1 feature set is complete. Next: release polish such as code signing, auto-update, and
 final UX passes.
@@ -44,14 +45,15 @@ Prebuilt installers are attached to every tagged release on the
 
 | Platform | File |
 | --- | --- |
-| macOS, Apple silicon | `Ownwords-<version>-arm64.dmg` |
-| macOS, Intel | `Ownwords-<version>-x64.dmg` |
 | Windows | `Ownwords-<version>-x64.exe` |
 | Linux | `Ownwords-<version>-x86_64.AppImage` or `Ownwords-<version>-amd64.deb` |
 
-These builds are **not code-signed yet**. macOS refuses the first launch: right-click the app
-and choose *Open*, or run `xattr -dr com.apple.quarantine /Applications/Ownwords.app`. Windows
-shows a SmartScreen warning. Building from source (below) avoids both.
+These builds are **not code-signed yet**. Windows shows a SmartScreen warning — choose *More
+info*, then *Run anyway*. On Linux, `chmod +x` the AppImage before running it.
+
+There are no macOS builds in the releases: the DMG target and CI job are in place, but GitHub
+Free provides no macOS runners to private repositories, so that leg is skipped. On a Mac,
+`npm run dist:mac` produces the DMG locally.
 
 ## Providers
 
