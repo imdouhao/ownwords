@@ -14,8 +14,8 @@ function saved(id: string, input: string, entry: Entry, savedAt = 1): SavedEntry
   return { id, input, entry, savedAt }
 }
 
-function history(id: string, input: string, headword: string): HistoryItem {
-  return { id, input, headword, kind: 'word', viewedAt: 1 }
+function history(id: string, headword: string): HistoryItem {
+  return { id, headword, kind: 'word', viewedAt: 1 }
 }
 
 const LUCID = saved('s1', 'lucid', FULL_ENTRY, 3)
@@ -95,11 +95,11 @@ describe('filterSaved', () => {
 
 describe('filterHistory', () => {
   const items = [
-    history('h1', 'serendipity', 'serendipity'),
-    history('h2', 'That ship has sailed.', 'That ship has sailed.')
+    history('h1', 'serendipity'),
+    history('h2', 'That ship has sailed.')
   ]
 
-  it('searches what was typed as well as what came back', () => {
+  it('searches the stored headword', () => {
     expect(filterHistory(items, { query: 'serend', kind: 'all' })).toHaveLength(1)
     expect(filterHistory(items, { query: 'sailed', kind: 'all' })).toHaveLength(1)
   })

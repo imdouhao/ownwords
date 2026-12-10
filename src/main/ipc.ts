@@ -156,6 +156,11 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
 
   ipcMain.handle('history:clear', async (): Promise<void> => store.clearHistory())
 
+  ipcMain.handle('history:remove', async (_event, id: string): Promise<HistoryItem[]> => {
+    if (typeof id !== 'string' || !id) throw new Error('Unknown history entry.')
+    return store.removeHistory(id)
+  })
+
   ipcMain.handle('update:status', async () => getUpdateStatus())
   ipcMain.handle('update:check', async () => checkForUpdates())
   ipcMain.handle('update:download', async () => downloadUpdate())

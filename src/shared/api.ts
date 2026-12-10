@@ -81,6 +81,7 @@ export interface OwnwordsApi {
   exportSaved(format: ExportFormat): Promise<ExportResult>
   getHistory(): Promise<HistoryItem[]>
   clearHistory(): Promise<void>
+  removeHistory(id: string): Promise<HistoryItem[]>
   getAppInfo(): Promise<AppInfo>
   testProvider(): Promise<ProviderTestResult>
   saveApiKey(value: string): Promise<SaveSecretResult>

@@ -137,7 +137,6 @@ export async function runLookup(
 
   const item: HistoryItem = {
     id: randomUUID(),
-    input,
     kind: entry.kind,
     headword: entry.headword,
     viewedAt: Date.now()

@@ -190,4 +190,5 @@ accidentally left the plan above:
 | IPA cross-checked against a dictionary API | Not implemented. Model output and the `confidence` flag only |
 | `num_ctx` 8k | 4k. The prompt plus a full entry stays under ~1500 tokens, and 8k made small models spill layers onto the CPU |
 | Card renders after the answer completes | The card streams: headword first, then definitions, then examples and the rest |
+| Default model `qwen2.5:7b` | `qwen3:8b`. It corrects near-miss idioms that 2.5-7B defines as real English, and returns a complete entry; thinking is switched off in the request so the answer is not delayed by a reasoning trace |
 | Code signing, auto-update | `electron-updater` is wired up — a packaged build checks the GitHub release feed shortly after launch and installs only on request. A private fork's feed needs a token the app does not carry, so a check there reports "no update feed". Code signing is not started |

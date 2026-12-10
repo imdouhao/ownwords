@@ -11,6 +11,7 @@ import {
   type Settings
 } from '@shared/types'
 import { DEFAULT_PROFILE, DEFAULT_SETTINGS } from '@shared/defaults'
+import { mergeHistory, normaliseHistory, removeHistoryItem } from '@shared/history'
 import type { StoredSecret } from './secrets'
 
 interface StoreShape {
@@ -57,7 +58,7 @@ function normalise(loaded: Partial<StoreShape> | null): StoreShape {
   return {
     settings,
     profile: { ...DEFAULT_PROFILE, ...(loaded?.profile ?? {}) },
-    history: Array.isArray(loaded?.history) ? loaded!.history : [],
+    history: normaliseHistory(loaded?.history),
     saved: Array.isArray(loaded?.saved)
       ? loaded.saved.flatMap((item) => {
           const parsed = SavedEntrySchema.safeParse(item)
@@ -174,14 +175,9 @@ export async function getHistory(): Promise<HistoryItem[]> {
 
 export async function recordHistory(item: HistoryItem): Promise<HistoryItem[]> {
   const store = await load()
-  // Match the way the lookup cache normalises: "Laconic" and "laconic" are the
-  // same query and should not occupy two rows.
-  const inputKey = item.input.trim().toLowerCase()
-  const next = [
-    item,
-    ...store.history.filter((entry) => entry.input.trim().toLowerCase() !== inputKey)
-  ]
-  store.history = next.slice(0, MAX_HISTORY)
+  // History lists entries, not queries. A corrected lookup is stored under its
+  // standard form, so “cats and lions” and “cats and dogs” are one row.
+  store.history = mergeHistory(item, store.history).slice(0, MAX_HISTORY)
   await flush()
   return store.history
 }
@@ -190,6 +186,13 @@ export async function clearHistory(): Promise<void> {
   const store = await load()
   store.history = []
   await flush()
+}
+
+export async function removeHistory(id: string): Promise<HistoryItem[]> {
+  const store = await load()
+  store.history = removeHistoryItem(store.history, id)
+  await flush()
+  return store.history
 }
 
 export async function getSaved(): Promise<SavedEntry[]> {

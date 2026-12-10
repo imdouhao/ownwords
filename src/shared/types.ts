@@ -132,8 +132,8 @@ export interface Profile {
 
 export interface HistoryItem {
   id: string
-  input: string
   kind: EntryKind
+  /** The standard form of what was looked up; mistyped queries are not kept. */
   headword: string
   viewedAt: number
 }

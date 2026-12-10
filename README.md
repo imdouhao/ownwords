@@ -16,7 +16,8 @@ you prefer. Nothing leaves the app unless you configure a cloud key.
 - Answers stream in, so the headword and pronunciation appear in about a second
 - Local Kokoro voice on the headword, every example, and each sentence block
 - Bookmark any entry into an offline collection; export it as Markdown, JSON, CSV, or an Anki deck
-- Search your saved words and history by text — definitions included — or by kind
+- Search your saved words and history by text — definitions included — or by kind, and remove a
+  single lookup without clearing the trail
 - Regenerate examples without touching the definition
 - Related words and collocations are clickable and open their own entry
 - Keyboard-first, with light, dark, and system themes
@@ -83,11 +84,11 @@ Pick one in **Settings → Explanation engine**:
 | Provider | Endpoint | Notes |
 | --- | --- | --- |
 | Preview | none | Sample entries. Nothing leaves the app. |
-| Ollama | `http://localhost:11434` | Local models. Pull one first, e.g. `ollama pull qwen2.5:7b`. |
+| Ollama | `http://localhost:11434` | Local models. Pull one first, e.g. `ollama pull qwen3:8b`. |
 | OpenAI-compatible | `https://api.openai.com/v1` | OpenAI, OpenRouter, Groq, LM Studio, and similar. |
 | Alibaba DashScope | `https://dashscope.aliyuncs.com/compatible-mode/v1` (China) or `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` (International) | Qwen models: `qwen3.8-flash`, `qwen3.8-max`, `qwen-plus`, `qwen-turbo`, `qwen-max`. |
 
-For Ollama there are two presets: **Best** uses `qwen2.5:7b`, **Fast** uses `qwen2.5:3b` (pull it
+For Ollama there are two presets: **Best** uses `qwen3:8b`, **Fast** uses `qwen2.5:3b` (pull it
 first). Custom tags can be typed into the Model field. **Test connection** checks the endpoint and,
 for Ollama, whether the model is installed.
 

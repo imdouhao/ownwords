@@ -56,6 +56,7 @@ interface AppState {
   saveProfile: (draft: ProfileDraft) => Promise<Profile>
   saveEntry: (input: string, entry: Entry) => Promise<SavedEntry[]>
   removeSaved: (id: string) => Promise<SavedEntry[]>
+  removeHistory: (id: string) => Promise<HistoryItem[]>
   openSaved: (id: string) => void
   exportSaved: (format: ExportFormat) => Promise<ExportResult>
   clear: () => void
@@ -153,6 +154,12 @@ export const useAppStore = create<AppState>((set, get) => ({
         : undefined
     )
     return saved
+  },
+
+  removeHistory: async (id) => {
+    const history = await window.ownwords.removeHistory(id)
+    set({ history })
+    return history
   },
 
   openSaved: (id) => {

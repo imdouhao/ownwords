@@ -16,6 +16,7 @@ const KIND_STYLE: Record<EntryKind, string> = {
 export function HistoryView(): React.JSX.Element {
   const history = useAppStore((state) => state.history)
   const lookup = useAppStore((state) => state.lookup)
+  const removeHistory = useAppStore((state) => state.removeHistory)
   const hydrate = useAppStore((state) => state.hydrate)
 
   const [confirmClear, setConfirmClear] = useState(false)
@@ -104,11 +105,11 @@ export function HistoryView(): React.JSX.Element {
         ) : (
           <ul className="divide-y divide-line/60">
             {visible.map((item) => (
-              <li key={item.id}>
+              <li key={item.id} className="group flex items-center gap-2 py-3.5">
                 <button
                   type="button"
-                  onClick={() => void lookup(item.input)}
-                  className="group flex w-full items-center gap-3.5 py-3.5 text-left"
+                  onClick={() => void lookup(item.headword)}
+                  className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
                 >
                   <span
                     className={cn(
@@ -122,11 +123,6 @@ export function HistoryView(): React.JSX.Element {
                     <span className="block truncate text-[14px] text-ink group-hover:text-accent">
                       {item.headword}
                     </span>
-                    {item.input.toLowerCase() !== item.headword.toLowerCase() && (
-                      <span className="mt-0.5 block truncate text-[11.5px] text-faint">
-                        {item.input}
-                      </span>
-                    )}
                   </span>
                   <span className="shrink-0 text-[11px] text-faint">
                     {relativeTime(item.viewedAt)}
@@ -135,6 +131,15 @@ export function HistoryView(): React.JSX.Element {
                     size={14}
                     className="shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100"
                   />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void removeHistory(item.id)}
+                  title="Remove from history"
+                  aria-label="Remove from history"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-faint transition-colors hover:bg-elevated hover:text-red-400"
+                >
+                  <Trash2 size={13} />
                 </button>
               </li>
             ))}

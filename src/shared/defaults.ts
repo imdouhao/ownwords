@@ -3,10 +3,10 @@ import type { Profile, Settings } from './types'
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   provider: 'mock',
-  model: 'qwen2.5:7b',
+  model: 'qwen3:8b',
   modelByProvider: {
-    mock: 'qwen2.5:7b',
-    ollama: 'qwen2.5:7b',
+    mock: 'qwen3:8b',
+    ollama: 'qwen3:8b',
     openai: 'gpt-4o-mini'
   },
   endpoints: {

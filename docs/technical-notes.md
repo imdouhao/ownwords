@@ -19,9 +19,15 @@ it, so it sits here. Design reasoning — the plan, and where the build diverged
   fresh examples when you want more.
 - Switching models or providers unloads the previous Ollama model. Otherwise a small GPU can end up
   with both resident, pushing the new one partly onto CPU and making it much slower.
-- For Qwen models, requests include `enable_thinking: false`. Without it, Qwen 3.8 spends thousands
-  of reasoning tokens before producing the JSON. If an endpoint rejects the flag, the provider
-  retries without it (and then without JSON mode) automatically.
+- For Qwen models, requests disable thinking: `enable_thinking: false` on OpenAI-compatible
+  endpoints, and `think: false` on Ollama. Ollama 0.12.5 turns thinking on by default for hybrid
+  models and ignores `/no_think` in the prompt, so without the field a Qwen 3 lookup spends its
+  900-token budget on a reasoning trace before the JSON starts. If an endpoint rejects the flag,
+  both providers retry without it — the OpenAI client then also retries without JSON mode.
+- The default local model is `qwen3:8b`. On the same prompt and an 8 GB card it answered every
+  entry in the smoke set, corrected “It's raining cats and lions” to “cats and dogs” where
+  `qwen2.5:7b` defined the typo as if it were real, and averaged 6.2 s per lookup against 5.5 s —
+  about a second for the corrections that matter. It holds 5.4 GB of VRAM at 4096 context.
 - Each provider remembers its last model. Switching between Ollama and a cloud endpoint restores
   that provider's model instead of resetting it to a default.
 
@@ -38,8 +44,9 @@ request.
 A lookup is answered for the expression the reader meant, not always the one they typed. `Entry`
 carries an optional `correction: {input, note}`: `input` is the query itself, filled by the main
 process so no model can rewrite history, and `note` is the model's one-line explanation of the change.
-`headword` is the standard form. The card shows the note above the headword, the saved list shows
-`headword`, and history shows both when they differ.
+`headword` is the standard form. The card shows the note above the headword, the saved list keeps
+`headword`, and history stores only `headword`: a mistyped lookup and the corrected wording are one
+row, with no trace of the typo and no correction note.
 
 Four rules keep it honest:
 

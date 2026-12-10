@@ -184,7 +184,7 @@ jobs:
             echo
             echo "## First run"
             echo
-            echo "Lookups need a local [Ollama](https://ollama.com) with \`qwen2.5:7b\` pulled,"
+            echo "Lookups need a local [Ollama](https://ollama.com) with \`qwen3:8b\` pulled,"
             echo "or an OpenAI-compatible endpoint configured in Settings."
 
             # Only warn about the platforms that were actually built.

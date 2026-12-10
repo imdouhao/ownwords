@@ -92,6 +92,32 @@ export async function unloadOllamaModels(baseUrlInput: string, keepModel: string
 }
 
 /**
+ * One request body for `/api/chat`. Passing `null` leaves `think` out, which
+ * is the fallback for Ollama builds that predate the field and reject it with
+ * a 400.
+ */
+export function ollamaChatBody(
+  model: string,
+  messages: ChatMessage[],
+  stream: boolean,
+  temperature = 0.4,
+  think: boolean | null = false
+): Record<string, unknown> {
+  return {
+    model,
+    messages,
+    stream,
+    format: 'json',
+    keep_alive: KEEP_ALIVE,
+    ...(think === null ? {} : { think }),
+    // 4096 is ample: the prompt plus a full entry stays under ~1500
+    // tokens. 8192 made small models spill layers onto the CPU, which
+    // cost far more than the headroom was worth.
+    options: { temperature, num_ctx: 4096, num_predict: 900 }
+  }
+}
+
+/**
  * Load the model into memory before the first lookup needs it. A cold load is
  * several seconds on most machines and lands entirely on the reader's first
  * word; paying it in the background while the window paints hides it.
@@ -99,9 +125,9 @@ export async function unloadOllamaModels(baseUrlInput: string, keepModel: string
  */
 export async function warmOllamaModel(baseUrlInput: string, modelInput: string): Promise<void> {
   const baseUrl = (baseUrlInput || 'http://localhost:11434').replace(/\/+$/, '')
-  const model = normaliseOllamaModel(modelInput || 'qwen2.5:7b')
-  try {
-    await fetch(`${baseUrl}/api/generate`, {
+  const model = normaliseOllamaModel(modelInput || 'qwen3:8b')
+  const load = (think: boolean | null): Promise<Response> =>
+    fetch(`${baseUrl}/api/generate`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -109,10 +135,17 @@ export async function warmOllamaModel(baseUrlInput: string, modelInput: string):
         prompt: '',
         stream: false,
         keep_alive: KEEP_ALIVE,
+        ...(think === null ? {} : { think }),
         options: { num_predict: 1 }
       }),
       signal: AbortSignal.timeout(120_000)
     })
+  try {
+    const response = await load(false)
+    if (response.status === 400) {
+      await response.text().catch(() => '')
+      await load(null)
+    }
   } catch {
     // Warming is an optimisation; never surface a failure.
   }
@@ -120,38 +153,40 @@ export async function warmOllamaModel(baseUrlInput: string, modelInput: string):
 
 export function createOllamaProvider(baseUrlInput: string, modelInput: string): ExplanationProvider {
   const baseUrl = (baseUrlInput || 'http://localhost:11434').replace(/\/+$/, '')
-  const model = modelInput || 'qwen2.5:7b'
-
-  function body(messages: ChatMessage[], options: CompletionOptions | undefined, stream: boolean) {
-    return {
-      model,
-      messages,
-      stream,
-      format: 'json',
-      keep_alive: KEEP_ALIVE,
-      // 4096 is ample: the prompt plus a full entry stays under ~1500
-      // tokens. 8192 made small models spill layers onto the CPU, which
-      // cost far more than the headroom was worth.
-      options: { temperature: options?.temperature ?? 0.4, num_ctx: 4096, num_predict: 900 }
-    }
-  }
+  const model = modelInput || 'qwen3:8b'
 
   async function openChat(
     messages: ChatMessage[],
     options: CompletionOptions | undefined,
     stream: boolean
   ): Promise<Response> {
-    let response: Response
-    try {
-      response = await fetch(`${baseUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body(messages, options, stream)),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT)
-      })
-    } catch (error) {
-      throw new ProviderError(describeFetchFailure(error, baseUrl))
+    // Qwen 3 and other hybrid models reason by default since Ollama 0.12.5,
+    // and `/no_think` in the prompt is ignored there. Left alone, a lookup
+    // spends its 900-token budget — and the reader's patience — on a
+    // reasoning trace before the JSON starts. Ask for no thinking, then
+    // retry once without the field: Ollama builds that predate it answer 400.
+    const bodies = [
+      ollamaChatBody(model, messages, stream, options?.temperature, false),
+      ollamaChatBody(model, messages, stream, options?.temperature, null)
+    ]
+
+    let response: Response | null = null
+    for (const [index, requestBody] of bodies.entries()) {
+      try {
+        response = await fetch(`${baseUrl}/api/chat`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(requestBody),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT)
+        })
+      } catch (error) {
+        throw new ProviderError(describeFetchFailure(error, baseUrl))
+      }
+      if (response.status !== 400 || index === bodies.length - 1) break
+      await response.text().catch(() => '')
     }
+
+    if (!response) throw new ProviderError('Ollama did not return a response.')
     if (!response.ok) {
       throw new ProviderError(`Ollama returned ${response.status}: ${await readErrorBody(response)}`)
     }

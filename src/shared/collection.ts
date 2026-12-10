@@ -59,7 +59,7 @@ export function savedSearchText(item: SavedEntry): string {
  * persisting full entries twice or a search that silently misses things.
  */
 export function historySearchText(item: HistoryItem): string {
-  return `${item.headword}\n${item.input}`
+  return item.headword
 }
 
 function keep(kind: EntryKind, text: string, filter: CollectionFilter): boolean {

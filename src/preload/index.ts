@@ -45,6 +45,8 @@ const api: OwnwordsApi = {
     ipcRenderer.invoke('saved:export', format) as Promise<ExportResult>,
   getHistory: () => ipcRenderer.invoke('history:list') as Promise<HistoryItem[]>,
   clearHistory: () => ipcRenderer.invoke('history:clear') as Promise<void>,
+  removeHistory: (id: string) =>
+    ipcRenderer.invoke('history:remove', id) as Promise<HistoryItem[]>,
   getAppInfo: () => ipcRenderer.invoke('app:info') as Promise<AppInfo>,
   testProvider: () => ipcRenderer.invoke('provider:test') as Promise<ProviderTestResult>,
   saveApiKey: (value: string) =>

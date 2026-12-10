@@ -39,8 +39,8 @@ const OLLAMA_PRESETS = [
   {
     id: 'best',
     label: 'Best quality',
-    model: 'qwen2.5:7b',
-    hint: '7B · slower, most accurate'
+    model: 'qwen3:8b',
+    hint: '8B · slower, most accurate'
   },
   {
     id: 'fast',

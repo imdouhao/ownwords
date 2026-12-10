@@ -114,6 +114,25 @@ test('follows a related word into a new entry', async () => {
   await expect(page.locator('article h1')).toHaveText('dampen')
 })
 
+test('deletes one lookup from history and leaves the rest', async () => {
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await lookup('lucid')
+  await lookup('vivid')
+  await page.getByRole('button', { name: 'History', exact: true }).click()
+
+  const vivid = page.locator('li').filter({ hasText: 'vivid' })
+  const lucid = page.locator('li').filter({ hasText: 'lucid' })
+  await expect(vivid).toHaveCount(1)
+  await expect(lucid).toHaveCount(1)
+
+  await vivid.getByRole('button', { name: 'Remove from history' }).click()
+  await expect(vivid).toHaveCount(0)
+  await expect(lucid).toHaveCount(1)
+
+  // Leave the app on Search, where the next test expects to start.
+  await page.getByRole('button', { name: 'Look up' }).click()
+})
+
 test('bookmarks an entry and finds it in Saved and History', async () => {
   await lookup('serendipity')
   await page.getByRole('button', { name: 'Save entry' }).click()
@@ -183,7 +202,7 @@ test('filters the saved collection by text and kind', async () => {
   await expect(page.getByRole('button', { name: /attenuate/ })).toBeVisible()
 })
 
-test('filters history by what was typed', async () => {
+test('filters history by headword', async () => {
   await page.getByRole('button', { name: 'History', exact: true }).click()
   const filter = page.getByRole('textbox', { name: 'Search what you looked up' })
   await expect(page.getByRole('button', { name: /attenuate/ })).toBeVisible()
