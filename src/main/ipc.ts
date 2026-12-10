@@ -10,13 +10,13 @@ import type {
 import { EntrySchema, ProfileDraftSchema } from '@shared/types'
 import type {
   CacheStats,
-  ExportFormat,
   ExportResult,
   LookupOptions,
   ProviderTestResult,
   SaveSecretResult,
   SecretStatus
 } from '@shared/api'
+import { isExportFormat } from '@shared/api'
 import { exportSaved } from './export'
 import { runLookup, regenerateExamples } from './lookup/service'
 import * as lookupCache from './lookup-cache'
@@ -142,8 +142,8 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
 
   ipcMain.handle(
     'saved:export',
-    async (_event, format: ExportFormat): Promise<ExportResult> => {
-      if (format !== 'markdown' && format !== 'json') {
+    async (_event, format: unknown): Promise<ExportResult> => {
+      if (!isExportFormat(format)) {
         throw new Error('Unknown export format.')
       }
       const saved = await store.getSaved()

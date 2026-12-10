@@ -9,7 +9,14 @@ import type {
 } from './types'
 import type { UpdateStatus } from './update'
 
-export type ExportFormat = 'markdown' | 'json' | 'csv' | 'anki'
+/** Every format the reader can export to. The main process validates requests against this. */
+export const EXPORT_FORMATS = ['markdown', 'json', 'csv', 'anki'] as const
+
+export type ExportFormat = (typeof EXPORT_FORMATS)[number]
+
+export function isExportFormat(value: unknown): value is ExportFormat {
+  return typeof value === 'string' && (EXPORT_FORMATS as readonly string[]).includes(value)
+}
 
 export interface ExportResult {
   ok: boolean

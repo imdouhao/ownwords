@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatAnki, formatCsv } from '../src/main/export-format'
+import { EXPORT_FORMATS, isExportFormat } from '../src/shared/api'
 import type { Entry, SavedEntry } from '../src/shared/types'
 import { FULL_ENTRY } from './fixtures'
 
@@ -127,5 +128,22 @@ describe('formatAnki', () => {
   it('writes nothing but a newline for an empty collection', () => {
     expect(formatAnki([])).toBe('\n')
     expect(formatCsv([])).toBe('\ufeffheadword,kind,ipa,syllables,cefr,senses,nuance,examples,collocations,etymology,related,meaning,tone,grammar,idioms,saved\n')
+  })
+})
+
+describe('isExportFormat', () => {
+  it('accepts every format the UI offers', () => {
+    // The main process used to reject anything past markdown/json, so the CSV
+    // and Anki buttons failed with "Unknown export format."
+    for (const format of EXPORT_FORMATS) {
+      expect(isExportFormat(format)).toBe(true)
+    }
+    expect([...EXPORT_FORMATS]).toEqual(['markdown', 'json', 'csv', 'anki'])
+  })
+
+  it('rejects anything coming over IPC that is not a known format', () => {
+    for (const bad of ['', 'xlsx', 'Markdown', null, undefined, 0, {}, ['csv']]) {
+      expect(isExportFormat(bad)).toBe(false)
+    }
   })
 })
