@@ -13,6 +13,9 @@ src/renderer/public/ort/
 env.local
 .env.local
 
+# release-notes scratch file written by the release workflow
+notes.md
+
 # agent workspace notes
 .workbuddy/
 

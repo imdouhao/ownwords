@@ -4,7 +4,7 @@
   "description": "A personalised AI dictionary with local text-to-speech.",
   "main": "./out/main/index.js",
   "author": "Ownwords",
-  "homepage": "https://ownwords.app",
+  "homepage": "https://github.com/imdouhao/ownwords#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/imdouhao/ownwords.git"

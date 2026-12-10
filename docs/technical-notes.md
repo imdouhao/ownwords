@@ -136,6 +136,6 @@ Only the AppImage and the NSIS installer can replace themselves. A `.deb` belong
 package manager, and development runs have no feed at all, so both report that instead of offering a
 button.
 
-While the repository is private, the feed needs a token the app does not carry, so checks resolve to
-"no update feed" — the feature is dormant rather than broken. Going public would also bring the
-macOS leg of the release matrix back for free.
+The feed is the repository's own GitHub releases. A private repository serves those only to an
+authenticated client, and the app carries no token, so a check against a private fork reports
+"no update feed" rather than failing obscurely — expected there, not a defect.

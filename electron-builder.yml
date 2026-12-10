@@ -33,7 +33,7 @@ linux:
     - deb
   category: Education
   icon: build/icon.png
-  maintainer: Ownwords <hello@ownwords.app>
+  maintainer: Ownwords <imdouhao@users.noreply.github.com>
   synopsis: A personalised AI dictionary with local voice
   description: >-
     Ownwords is a personalised AI dictionary for the desktop. Look up words,

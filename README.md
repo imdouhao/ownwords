@@ -34,7 +34,8 @@ Prebuilt installers are attached to each
 These builds are not code-signed yet. Windows shows a SmartScreen warning — choose *More info*,
 then *Run anyway*. On Linux, `chmod +x` the AppImage before running it.
 
-macOS builds are not published yet. On a Mac, build one with `npm run dist:mac` (see below).
+There is no macOS download in the current release — a DMG has to be built on macOS. On a Mac,
+`npm run dist:mac` produces one.
 
 ## Run it locally
 
