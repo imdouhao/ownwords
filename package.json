@@ -1,6 +1,6 @@
 {
   "name": "ownwords",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A personalised AI dictionary with local text-to-speech.",
   "main": "./out/main/index.js",
   "author": "Ownwords",
