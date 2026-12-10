@@ -186,4 +186,14 @@ describe('lookup cache', () => {
     expect(stats.bytes).toBeGreaterThan(0)
     expect(stats.bytes).toBe(readFileSync(cachePath(), 'utf8').length)
   })
+
+  it('reports disk rather than the session cache, so Preview shows nothing to reclaim', async () => {
+    const cache = await launch()
+    await cache.load()
+    // What the mock provider does: useful in memory, never written.
+    cache.set('k', makeEntry('lucid'), false)
+
+    expect(cache.get('k')?.headword).toBe('lucid')
+    expect(await cache.stats()).toEqual({ entries: 0, bytes: 0 })
+  })
 })

@@ -95,18 +95,23 @@ export function clear(): void {
 }
 
 /**
- * What is on disk right now, for the Settings card. The byte count is the file
- * itself rather than a sum of estimates, so what the reader sees is what
- * deleting it would reclaim.
+ * What is on disk right now, for the Settings card. It reads the file rather
+ * than counting the in-memory map, because the two disagree: Preview answers
+ * are cached for the session but never written, and a count that cannot be
+ * reclaimed is the wrong number for a card offering to clear something.
  */
 export async function stats(): Promise<{ entries: number; bytes: number }> {
-  let bytes = 0
   try {
-    bytes = (await fs.stat(filePath())).size
+    const raw = await fs.readFile(filePath(), 'utf8')
+    const parsed = JSON.parse(raw) as Partial<CacheFile>
+    return {
+      entries: Array.isArray(parsed.entries) ? parsed.entries.length : 0,
+      bytes: Buffer.byteLength(raw, 'utf8')
+    }
   } catch {
-    // No cache file yet, or it is being replaced by a rename.
+    // No cache file yet, or it is mid-rename.
+    return { entries: 0, bytes: 0 }
   }
-  return { entries: entries.size, bytes }
 }
 
 /**
