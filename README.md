@@ -200,6 +200,7 @@ npm start          # preview the production build
 npm run typecheck  # node + renderer type checks
 npm test           # vitest, offline and hermetic
 npm run test:watch # the same, re-running on save
+npm run test:e2e   # builds, then drives the real window with Playwright
 
 npm run pack       # unpacked app in release/ for a quick check
 npm run dist:linux # AppImage + deb into release/
@@ -207,11 +208,20 @@ npm run dist:win   # NSIS installer (build on Windows)
 npm run dist:mac   # DMG (build on macOS)
 ```
 
-The test suite covers the parts that are pure logic: the streaming prefix reader
+The vitest suite covers the parts that are pure logic: the streaming prefix reader
 (`src/shared/partial-entry.ts`), the JSON repair path (`lookup/parse.ts`), prompt assembly
 (`lookup/prompt.ts`), and the lookup cache (`main/lookup-cache.ts`, against a temporary
 directory). Nothing in it needs Electron, a model, the network, or a display, so it runs in
-under a second. CI runs `typecheck` and `test` on every push.
+under a second.
+
+`npm run test:e2e` skips the pure logic and opens the real Electron window instead. It builds
+the app, then drives `e2e/smoke.spec.ts` through Playwright against the offline Preview
+provider: word, phrase, and sentence lookups, regenerating examples, following a related word,
+saving and reopening from Saved, history, `Ctrl+K`/`Esc`, and the theme cycle. The suite runs
+with `--user-data-dir` pointed at a throwaway directory, so it never reads or writes the real
+profile, keyring, or voice model. It needs a display, so CI runs it under `xvfb-run`.
+
+CI runs `typecheck`, `test`, and the smoke test on every push.
 
 Artifacts land in `release/`, named `Ownwords-<version>-<arch>.<ext>`.
 

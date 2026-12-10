@@ -13,6 +13,10 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      # The smoke test drives the local Electron binary, so the runner does not
+      # need Playwright's browser downloads.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v7
 
@@ -39,3 +43,8 @@ jobs:
 
       - name: Test
         run: npm test
+
+      # Builds the app, then opens the real window on the offline Preview
+      # provider. xvfb supplies the display the Electron window needs.
+      - name: Smoke test
+        run: xvfb-run -a npm run test:e2e

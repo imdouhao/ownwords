@@ -186,7 +186,7 @@ accidentally left the plan above:
 |---|---|
 | SQLite via `better-sqlite3` | One JSON store in the app's userData — v1 stays free of native modules; SQLite remains the noted migration path |
 | Memory notes with propose/approve | Dropped. Personalisation is profile-only; nothing is inferred behind the user's back |
-| vitest + Playwright smoke tests | vitest covers the pure logic — prompt assembly, schema repair, the streaming prefix reader, the lookup cache — and CI runs it on every push. The Playwright Electron smoke test is still absent, so nothing exercises the real window |
+| vitest + Playwright smoke tests | vitest covers the pure logic — prompt assembly, schema repair, the streaming prefix reader, the lookup cache. `e2e/smoke.spec.ts` now drives the real window through word/phrase/sentence lookups, regenerate, related words, saved/history, and keyboard shortcuts against the offline Preview provider; CI runs both under `xvfb-run` |
 | IPA cross-checked against a dictionary API | Not implemented. Model output and the `confidence` flag only |
 | `num_ctx` 8k | 4k. The prompt plus a full entry stays under ~1500 tokens, and 8k made small models spill layers onto the CPU |
 | Card renders after the answer completes | The card streams: headword first, then definitions, then examples and the rest |

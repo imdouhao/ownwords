@@ -1,0 +1,148 @@
+import { _electron as electron, expect, test } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+// One real window for the whole file, driven serially: each test picks up the
+// previous one's history and saved collection, as a reader would.
+test.describe.configure({ mode: 'serial' })
+
+let electronApp: ElectronApplication
+let page: Page
+let profileRoot: string
+
+const searchBox = (): ReturnType<Page['getByRole']> =>
+  page.getByRole('textbox', { name: 'Search a word, phrase, or sentence' })
+
+async function lookup(query: string): Promise<void> {
+  await searchBox().fill(query)
+  await searchBox().press('Enter')
+  await expect(page.locator('article h1')).toHaveText(query)
+}
+
+test.beforeAll(async () => {
+  // --user-data-dir moves Electron's userData into a throwaway directory, so
+  // no real store, keyring, voice model, or update feed is touched. Passing the
+  // switch is more reliable than XDG_CONFIG_HOME: launching out/main/index.js
+  // directly leaves Electron to derive an app name from the nearest package.json.
+  profileRoot = await mkdtemp(join(tmpdir(), 'ownwords-e2e-'))
+  const userData = join(profileRoot, 'user-data')
+  await mkdir(userData, { recursive: true })
+  await writeFile(
+    join(userData, 'ownwords.json'),
+    JSON.stringify(
+      {
+        settings: {
+          onboarded: true,
+          provider: 'mock',
+          autoProvider: false,
+          theme: 'light'
+        },
+        profile: { name: '', interests: [], background: '', goals: '', level: 'B2', version: 1 },
+        history: [],
+        saved: [],
+        secrets: {}
+      },
+      null,
+      2
+    )
+  )
+
+  // GitHub's Ubuntu runners restrict the user-namespace sandbox; only CI needs
+  // the opt-out, so local runs keep the real sandbox.
+  const args = [`--user-data-dir=${userData}`]
+  if (process.env['CI']) args.push('--no-sandbox')
+  args.push(resolve('out/main/index.js'))
+
+  electronApp = await electron.launch({
+    executablePath: require('electron') as string,
+    args
+  })
+  page = await electronApp.firstWindow()
+  await expect(searchBox()).toBeVisible()
+})
+
+test.afterAll(async () => {
+  // app.quit() is held up by the will-quit cache flush; exit() skips the
+  // shutdown hooks and lets Playwright's close() return promptly.
+  await electronApp.evaluate(({ app }) => app.exit(0))
+  await electronApp.close()
+  if (profileRoot) await rm(profileRoot, { recursive: true, force: true })
+})
+
+test('opens the real window on Preview without a connect prompt', async () => {
+  await expect(page.getByRole('button', { name: 'Look up' })).toBeVisible()
+  await expect(page.getByText("You're viewing sample entries")).toHaveCount(0)
+})
+
+test('looks up a word, a phrase, and a sentence', async () => {
+  await lookup('attenuate')
+  await expect(page.locator('article').getByText('Word', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('To reduce the strength, force, or value of something.')
+  ).toBeVisible()
+
+  await lookup('break the ice')
+  await expect(page.locator('article').getByText('Phrase', { exact: true })).toBeVisible()
+
+  await lookup('That ship has sailed.')
+  await expect(page.locator('article').getByText('Sentence', { exact: true })).toBeVisible()
+  await expect(page.getByText('In plain words')).toBeVisible()
+})
+
+test('regenerates examples without changing the definition', async () => {
+  await lookup('attenuate')
+  const definition = page.getByText('To reduce the strength, force, or value of something.')
+  const firstExample = page.getByText(
+    'The low-pass filter attenuates everything above 8 kHz, which is why the hats sound duller.'
+  )
+  await expect(firstExample).toBeVisible()
+
+  await page.getByTitle('Generate new examples only').click()
+  await expect(page.getByText('Fresh examples generated')).toBeVisible()
+  await expect(firstExample).toHaveCount(0)
+  await expect(
+    page.getByText('A gentle compressor attenuates the loudest peaks so the mix stops clipping.')
+  ).toBeVisible()
+  await expect(definition).toBeVisible()
+})
+
+test('follows a related word into a new entry', async () => {
+  await lookup('attenuate')
+  await page.getByTitle('Look up “dampen”').click()
+  await expect(page.locator('article h1')).toHaveText('dampen')
+})
+
+test('bookmarks an entry and finds it in Saved and History', async () => {
+  await lookup('serendipity')
+  await page.getByRole('button', { name: 'Save entry' }).click()
+  await expect(page.getByRole('button', { name: 'Remove from saved' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Saved', exact: true }).click()
+  const savedRow = page.getByRole('button', { name: /serendipity/ })
+  await expect(savedRow).toBeVisible()
+  await savedRow.click()
+  await expect(page.locator('article h1')).toHaveText('serendipity')
+
+  await page.getByRole('button', { name: 'History', exact: true }).click()
+  await expect(page.getByRole('button', { name: /serendipity/ })).toBeVisible()
+})
+
+test('focuses search with Ctrl+K and clears with Escape', async () => {
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await page.keyboard.press('Control+k')
+  await expect(searchBox()).toBeFocused()
+
+  await lookup('attenuate')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('article h1')).toHaveCount(0)
+  await expect(searchBox()).toHaveValue('')
+})
+
+test('cycles the theme from the sidebar', async () => {
+  const themeButton = page.getByRole('button', { name: /^Theme:/ })
+  await expect(themeButton).toHaveAttribute('aria-label', /Theme: light/)
+  await themeButton.click()
+  await expect(themeButton).toHaveAttribute('aria-label', /Theme: system/)
+})

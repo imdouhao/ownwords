@@ -22,9 +22,11 @@
   "include": [
     "electron.vite.config.ts",
     "vitest.config.ts",
+    "playwright.config.ts",
     "src/main/**/*.ts",
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "e2e/**/*.ts"
   ]
 }
