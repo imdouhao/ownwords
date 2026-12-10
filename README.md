@@ -89,8 +89,13 @@ its base URL into Endpoint.
 - Keys live only in the Electron user-data folder (`~/.config/ownwords/` on Linux), never in
   the repository. The renderer can save a key but can only read whether one exists; it never
   receives the value back.
-- Lookups are cached in memory. **Regenerate** asks for new examples only and updates that
-  cached entry, leaving the definition and everything else as it was.
+- Lookups are cached on disk, so a word you looked up yesterday opens instantly today instead
+  of spending another ten seconds of inference. The cache key is provider, model, profile
+  version, level, and the normalised input, so changing your model or profile never serves an
+  answer written for the old one; answers for an older profile version are dropped. The file is
+  `lookup-cache.json` in the app's user-data folder, capped at 300 entries (~300 KB) and deleted
+  safely if damaged. **Regenerate** bypasses it and asks for new examples only, leaving the
+  definition and everything else as it was.
 - Each provider remembers its last model. Switching between Ollama and a cloud endpoint
   restores that provider's model instead of resetting it to a default.
 

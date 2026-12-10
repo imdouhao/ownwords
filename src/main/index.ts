@@ -2,6 +2,7 @@ import { app, BrowserWindow, nativeTheme, shell } from 'electron'
 import { join } from 'node:path'
 import { autoConfigureProvider, warmConfiguredProvider } from './autoprovider'
 import { applyInitialTitleBar, registerIpc } from './ipc'
+import * as lookupCache from './lookup-cache'
 import * as store from './store'
 
 if (!app.isPackaged) {
@@ -85,6 +86,8 @@ app.on('second-instance', () => {
 app.whenReady().then(async () => {
   if (process.platform === 'win32') app.setAppUserModelId('app.ownwords')
   await autoConfigureProvider()
+  // Read the persisted lookup cache before the first query can touch it.
+  void lookupCache.load()
   createWindow()
   // Load the voice-adjacent Ollama model while the window paints, so the first
   // lookup is not stuck behind a cold model load.
@@ -105,4 +108,13 @@ app.whenReady().then(async () => {
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
+})
+
+// Give a lookup-cache write started moments ago a chance to reach the disk.
+let flushPendingOnQuit = false
+app.on('will-quit', (event) => {
+  if (flushPendingOnQuit) return
+  flushPendingOnQuit = true
+  event.preventDefault()
+  void lookupCache.flush().finally(() => app.quit())
 })

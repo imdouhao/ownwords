@@ -174,7 +174,13 @@ export async function getHistory(): Promise<HistoryItem[]> {
 
 export async function recordHistory(item: HistoryItem): Promise<HistoryItem[]> {
   const store = await load()
-  const next = [item, ...store.history.filter((entry) => entry.input !== item.input)]
+  // Match the way the lookup cache normalises: "Laconic" and "laconic" are the
+  // same query and should not occupy two rows.
+  const inputKey = item.input.trim().toLowerCase()
+  const next = [
+    item,
+    ...store.history.filter((entry) => entry.input.trim().toLowerCase() !== inputKey)
+  ]
   store.history = next.slice(0, MAX_HISTORY)
   await flush()
   return store.history

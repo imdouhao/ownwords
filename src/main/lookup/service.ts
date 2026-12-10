@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { LookupOptions } from '@shared/api'
 import { EntrySchema, type Entry, type HistoryItem, type Profile, type Settings } from '@shared/types'
+import * as lookupCache from '../lookup-cache'
 import { mockLookup } from '../mock'
 import { resolveProvider } from '../providers/resolve'
 import type { ExplanationProvider } from '../providers'
@@ -13,8 +14,6 @@ import {
   buildRepairMessages
 } from './prompt'
 
-const cache = new Map<string, Entry>()
-const MAX_CACHE = 60
 const MAX_AVOIDED_EXAMPLES = 8
 /** Minimum gap between streamed progress events, in ms. */
 const PROGRESS_INTERVAL = 140
@@ -35,16 +34,8 @@ function cacheKeyFor(settings: Settings, profile: Profile, input: string): strin
     settings.model,
     profile.version,
     profile.level,
-    input.toLowerCase()
+    input.trim().toLowerCase()
   ].join('|')
-}
-
-function remember(key: string, entry: Entry): void {
-  cache.set(key, entry)
-  if (cache.size > MAX_CACHE) {
-    const oldest = cache.keys().next().value
-    if (oldest) cache.delete(oldest)
-  }
 }
 
 async function generateExamples(
@@ -82,9 +73,16 @@ export async function runLookup(
   const provider = await resolveProvider(settings)
   const key = cacheKeyFor(settings, profile, input)
 
-  let entry = force ? undefined : cache.get(key)
+  await lookupCache.load()
+  lookupCache.dropOlderProfileVersions(profile.version)
+  let entry = force ? undefined : lookupCache.get(key)
+  // Mock answers are generated locally and must never be kept: the next launch
+  // may have a real provider configured, and a stub entry would shadow it.
+  const persist = provider !== null
+  let generated = false
 
   if (!entry) {
+    generated = true
     if (!provider) {
       await wait(280 + Math.random() * 200)
       entry = mockLookup(input, avoidExamples)
@@ -122,16 +120,18 @@ export async function runLookup(
       )
     }
 
-    remember(key, entry)
+    lookupCache.set(key, entry, persist)
   }
 
   // Sentences occasionally come back without their usage examples. Fill them
   // with a focused second request so every sentence card has an example block.
-  if (provider && entry.kind === 'sentence' && entry.examples.length === 0) {
+  // Only right after generating: asking again on every view of a cached
+  // sentence would spend a request each time and never converge.
+  if (generated && provider && entry.kind === 'sentence' && entry.examples.length === 0) {
     const examples = await generateExamples(input, entry, profile, provider, [])
     if (examples.length > 0) {
       entry = { ...entry, examples }
-      remember(key, entry)
+      lookupCache.set(key, entry, persist)
     }
   }
 
@@ -176,6 +176,6 @@ export async function regenerateExamples(rawInput: string, current: Entry): Prom
   if (examples.length === 0) return entry
 
   const updated: Entry = { ...entry, examples: examples.slice(0, 4) }
-  remember(cacheKeyFor(settings, profile, input), updated)
+  lookupCache.set(cacheKeyFor(settings, profile, input), updated, provider !== null)
   return updated
 }
