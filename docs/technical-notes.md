@@ -55,6 +55,11 @@ Four rules keep it honest:
 - `FORMAT_VERSION` in `lookup-cache.ts` is 2. Answers cached under version 1 were written to the old
   instructions and would keep serving a definition for wording nobody uses.
 
+A correction is only as good as the model behind it. `qwen2.5:3b` asked for the standard form of
+“the whole ten yards” answers “the whole yard” — confidently wrong. That is why the banner always
+repeats the wording the reader typed: a bad correction is visible as a claim about two strings
+rather than a silent rewrite of the question.
+
 ## Lookup cache
 
 Lookups are cached on disk, so a word looked up yesterday opens instantly today instead of spending
