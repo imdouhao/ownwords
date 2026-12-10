@@ -1,8 +1,8 @@
 name: Release
 
 # Build installers for every desktop platform. On a version tag the artifacts
-# are published as a GitHub Release (which also uploads the update metadata
-# electron-updater reads later); on a manual run they are only attached to the
+# are published as a GitHub Release (which also carries the update metadata
+# electron-updater reads); on a manual run they are only attached to the
 # workflow run, so the pipeline can be tested without shipping anything.
 on:
   push:
@@ -17,32 +17,42 @@ permissions:
   contents: write
 
 jobs:
+  # GitHub Free gives no macOS runners to private repositories, and a runner
+  # that never appears *cancels* its job, which turns the whole run red. So the
+  # matrix is assembled here instead of being hard-coded: the macOS entry is
+  # only included when a macOS runner is actually available.
+  plan:
+    name: Plan matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.value }}
+    steps:
+      - id: matrix
+        run: |
+          macos='{"name":"macOS (dmg, x64 + arm64)","os":"macos-14","slug":"mac","args":"--mac --x64 --arm64"}'
+          base='[
+            {"name":"Windows (nsis, x64)","os":"windows-latest","slug":"win","args":"--win --x64"},
+            {"name":"Linux (AppImage + deb, x64)","os":"ubuntu-latest","slug":"linux","args":"--linux --x64"}
+          ]'
+          if [ '${{ vars.BUILD_MACOS }}' = 'true' ] || [ '${{ github.event.repository.private }}' = 'false' ]; then
+            echo "macOS runner available: including the macOS leg."
+            value=$(jq --argjson mac "$macos" -c '. + [$mac]' <<<"$base")
+          else
+            echo "No macOS runner for a private repo: skipping the macOS leg."
+            echo "Set a BUILD_MACOS=true repository variable to force it."
+            value=$base
+          fi
+          echo "value=$value" >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.name }}
+    needs: plan
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    # GitHub Free gives no macOS runners to private repositories, and a missing
-    # runner *cancels* the job instead of failing it. So the macOS leg only runs
-    # when the repository is public, or when a BUILD_MACOS=true repository
-    # variable says a macOS-capable plan (or self-hosted runner) is available.
-    if: ${{ matrix.slug != 'mac' || vars.BUILD_MACOS == 'true' || github.event.repository.visibility == 'public' }}
     strategy:
       # One broken platform should not hide the state of the other two.
       fail-fast: false
-      matrix:
-        include:
-          - name: macOS (dmg, x64 + arm64)
-            os: macos-14
-            slug: mac
-            args: --mac --x64 --arm64
-          - name: Windows (nsis, x64)
-            os: windows-latest
-            slug: win
-            args: --win --x64
-          - name: Linux (AppImage + deb, x64)
-            os: ubuntu-latest
-            slug: linux
-            args: --linux --x64
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@v7
@@ -125,12 +135,12 @@ jobs:
             release/latest-mac.yml
             release/latest-linux.yml
 
-  # electron-builder writes a bare release, so give it a body that tells people
-  # what changed and warns about the unsigned binaries.
+  # electron-builder writes a bare release, so give it a body: what changed,
+  # what got built, and the caveats that come with unsigned binaries.
   finalize:
     name: Release notes
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [plan, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -138,8 +148,13 @@ jobs:
           fetch-depth: 0
 
       - name: Compose notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           prev="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          assets="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' \
+            | grep -vE '\.(blockmap|ya?ml)$' | sort || true)"
+
           {
             echo "## What's new in ${GITHUB_REF_NAME}"
             echo
@@ -150,24 +165,29 @@ jobs:
             else
               git log --no-merges --pretty='- %s' HEAD
             fi
+
             echo
-            echo "## Install"
+            echo "## Download"
             echo
-            echo "| Platform | File |"
-            echo "| --- | --- |"
-            echo "| macOS (Apple silicon) | \`Ownwords-<version>-arm64.dmg\` |"
-            echo "| macOS (Intel) | \`Ownwords-<version>-x64.dmg\` |"
-            echo "| Windows | \`Ownwords-<version>-x64.exe\` |"
-            echo "| Linux | \`Ownwords-<version>-x86_64.AppImage\` or \`Ownwords-<version>-amd64.deb\` |"
+            if [ -n "$assets" ]; then
+              echo "$assets" | sed 's/^/- `/; s/$/`/'
+            else
+              echo "See the assets attached to this release."
+            fi
+
             echo
-            echo "**These builds are not code-signed.** macOS will refuse the first"
-            echo "launch (right-click the app → Open, or run"
-            echo "\`xattr -dr com.apple.quarantine /Applications/Ownwords.app\`), and"
-            echo "Windows SmartScreen will show a warning."
+            echo "## First run"
             echo
-            echo "Lookups need a local [Ollama](https://ollama.com) with"
-            echo "\`qwen2.5:7b\` pulled, or an OpenAI-compatible endpoint configured in"
-            echo "Settings."
+            echo "Lookups need a local [Ollama](https://ollama.com) with \`qwen2.5:7b\` pulled,"
+            echo "or an OpenAI-compatible endpoint configured in Settings."
+
+            if echo "$assets" | grep -qE '\.(dmg|exe)$'; then
+              echo
+              echo "**These builds are not code-signed.** macOS refuses the first launch:"
+              echo "right-click the app and choose *Open*, or run"
+              echo "\`xattr -dr com.apple.quarantine /Applications/Ownwords.app\`. Windows shows a"
+              echo "SmartScreen warning."
+            fi
           } > notes.md
           cat notes.md
 
