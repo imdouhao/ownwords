@@ -36,12 +36,13 @@ jobs:
           ]'
           if [ '${{ vars.BUILD_MACOS }}' = 'true' ] || [ '${{ github.event.repository.private }}' = 'false' ]; then
             echo "macOS runner available: including the macOS leg."
-            value=$(jq -c --argjson mac "$macos" '. + [$mac]' <<<"$base")
+            value=$(jq -c --argjson mac "$macos" '{include: (. + [$mac])}' <<<"$base")
           else
             echo "No macOS runner for a private repo: skipping the macOS leg."
             echo "Set a BUILD_MACOS=true repository variable to force it."
-            # jq -c keeps this on one line, which $GITHUB_OUTPUT requires.
-            value=$(jq -c . <<<"$base")
+            # An include list is the matrix shape GitHub accepts from JSON, and
+            # jq -c keeps it on one line, which $GITHUB_OUTPUT requires.
+            value=$(jq -c '{include: .}' <<<"$base")
           fi
           echo "value=$value" >> "$GITHUB_OUTPUT"
 
