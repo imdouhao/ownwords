@@ -165,7 +165,8 @@ jobs:
               echo
               echo "Full diff: https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
             else
-              git log --no-merges --pretty='- %s' HEAD
+              echo "First tagged build: streaming lookups, a versioned personal profile,"
+              echo "saved entries with Markdown/JSON export, and local Kokoro voice."
             fi
 
             echo
@@ -183,12 +184,19 @@ jobs:
             echo "Lookups need a local [Ollama](https://ollama.com) with \`qwen2.5:7b\` pulled,"
             echo "or an OpenAI-compatible endpoint configured in Settings."
 
-            if echo "$assets" | grep -qE '\.(dmg|exe)$'; then
-              echo
-              echo "**These builds are not code-signed.** macOS refuses the first launch:"
-              echo "right-click the app and choose *Open*, or run"
-              echo "\`xattr -dr com.apple.quarantine /Applications/Ownwords.app\`. Windows shows a"
-              echo "SmartScreen warning."
+            # Only warn about the platforms that were actually built.
+            echo
+            echo "**These builds are not code-signed.**"
+            echo
+            if echo "$assets" | grep -q '\.exe$'; then
+              echo "- Windows: SmartScreen shows a warning; choose *More info* → *Run anyway*."
+            fi
+            if echo "$assets" | grep -q '\.dmg$'; then
+              echo "- macOS: the first launch is blocked. Right-click the app and choose *Open*,"
+              echo "  or run \`xattr -dr com.apple.quarantine /Applications/Ownwords.app\`."
+            fi
+            if echo "$assets" | grep -q '\.AppImage$'; then
+              echo "- Linux: if the AppImage is not executable, run \`chmod +x Ownwords-*.AppImage\`."
             fi
           } > notes.md
           cat notes.md
