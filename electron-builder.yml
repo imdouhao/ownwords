@@ -17,6 +17,16 @@ npmRebuild: false
 compression: normal
 artifactName: ${productName}-${version}-${arch}.${ext}
 
+# Used by the release workflow (--publish always on a tag) and, later, by
+# electron-updater. Declared explicitly so electron-builder never has to infer
+# the repository from the CI git remote, and so a build publishes a real
+# release instead of a hidden draft.
+publish:
+  provider: github
+  owner: imdouhao
+  repo: ownwords
+  releaseType: release
+
 linux:
   target:
     - AppImage

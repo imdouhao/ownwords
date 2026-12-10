@@ -1,0 +1,170 @@
+name: Release
+
+# Build installers for every desktop platform. On a version tag the artifacts
+# are published as a GitHub Release (which also uploads the update metadata
+# electron-updater reads later); on a manual run they are only attached to the
+# workflow run, so the pipeline can be tested without shipping anything.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      # One broken platform should not hide the state of the other two.
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (dmg, x64 + arm64)
+            os: macos-14
+            slug: mac
+            args: --mac --x64 --arm64
+          - name: Windows (nsis, x64)
+            os: windows-latest
+            slug: win
+            args: --win --x64
+          - name: Linux (AppImage + deb, x64)
+            os: ubuntu-latest
+            slug: linux
+            args: --linux --x64
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      # The postinstall hook downloads the Electron binary. Cache it per OS so
+      # a repeat run does not re-download ~100 MB before it can start.
+      - name: Cache Electron (Linux)
+        if: runner.os == 'Linux'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/electron
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Cache Electron (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/cache@v6
+        with:
+          path: ~/Library/Caches/electron
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Cache Electron (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v6
+        with:
+          path: ~\AppData\Local\electron\Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install
+        run: npm ci
+
+      - name: Check tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      # typecheck + electron-vite build. The tests already ran in CI, but a
+      # broken type would ship a broken app, so the build script re-checks.
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # No signing certificate yet. Stop electron-builder from hunting for
+          # one (it is slow and noisy); these builds are unsigned by design.
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          publish=never
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then publish=always; fi
+          echo "Packaging with --publish $publish"
+          npx electron-builder ${{ matrix.args }} --publish "$publish"
+
+      # Only for manual runs: a tag run already put everything on the release.
+      - name: Upload artifacts
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ownwords-${{ matrix.slug }}
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            release/*.dmg
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+            release/*.zip
+            release/*.yml
+            release/*.blockmap
+
+  # electron-builder writes a bare release, so give it a body that tells people
+  # what changed and warns about the unsigned binaries.
+  finalize:
+    name: Release notes
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compose notes
+        run: |
+          prev="$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)"
+          {
+            echo "## What's new in ${GITHUB_REF_NAME}"
+            echo
+            if [ -n "$prev" ]; then
+              git log --no-merges --pretty='- %s' "$prev..HEAD"
+              echo
+              echo "Full diff: https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
+            else
+              git log --no-merges --pretty='- %s' HEAD
+            fi
+            echo
+            echo "## Install"
+            echo
+            echo "| Platform | File |"
+            echo "| --- | --- |"
+            echo "| macOS (Apple silicon) | \`Ownwords-<version>-arm64.dmg\` |"
+            echo "| macOS (Intel) | \`Ownwords-<version>-x64.dmg\` |"
+            echo "| Windows | \`Ownwords-<version>-x64.exe\` |"
+            echo "| Linux | \`Ownwords-<version>-x64.AppImage\` or \`Ownwords-<version>-amd64.deb\` |"
+            echo
+            echo "**These builds are not code-signed.** macOS will refuse the first"
+            echo "launch (right-click the app → Open, or run"
+            echo "\`xattr -dr com.apple.quarantine /Applications/Ownwords.app\`), and"
+            echo "Windows SmartScreen will show a warning."
+            echo
+            echo "Lookups need a local [Ollama](https://ollama.com) with"
+            echo "\`qwen2.5:7b\` pulled, or an OpenAI-compatible endpoint configured in"
+            echo "Settings."
+          } > notes.md
+          cat notes.md
+
+      - name: Apply notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" --title "Ownwords $GITHUB_REF_NAME" --notes-file notes.md

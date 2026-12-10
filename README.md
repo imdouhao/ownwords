@@ -32,10 +32,26 @@ exported, and the app now builds into desktop packages.
 - JSON validation with one automatic repair retry, so sloppy model output still lands
 - History persisted locally
 - Light, dark, and system themes
-- Linux AppImage/deb packages; NSIS and DMG targets configured
+- Installers for Linux (AppImage, deb), Windows (NSIS), and macOS (DMG, Intel and Apple silicon)
 
-The v1 feature set is complete. Next: release polish such as signing, auto-update, and final
-UX passes.
+The v1 feature set is complete. Next: release polish such as code signing, auto-update, and
+final UX passes.
+
+## Download
+
+Prebuilt installers are attached to every tagged release on the
+[releases page](https://github.com/imdouhao/ownwords/releases):
+
+| Platform | File |
+| --- | --- |
+| macOS, Apple silicon | `Ownwords-<version>-arm64.dmg` |
+| macOS, Intel | `Ownwords-<version>-x64.dmg` |
+| Windows | `Ownwords-<version>-x64.exe` |
+| Linux | `Ownwords-<version>-x64.AppImage` or `Ownwords-<version>-amd64.deb` |
+
+These builds are **not code-signed yet**. macOS refuses the first launch: right-click the app
+and choose *Open*, or run `xattr -dr com.apple.quarantine /Applications/Ownwords.app`. Windows
+shows a SmartScreen warning. Building from source (below) avoids both.
 
 ## Providers
 
@@ -194,16 +210,15 @@ The test suite covers the parts that are pure logic: the streaming prefix reader
 directory). Nothing in it needs Electron, a model, the network, or a display, so it runs in
 under a second. CI runs `typecheck` and `test` on every push.
 
-Linux artifacts:
-
-```text
-release/Ownwords-<version>-x86_64.AppImage
-release/Ownwords-<version>-amd64.deb
-```
+Artifacts land in `release/`, named `Ownwords-<version>-<arch>.<ext>`.
 
 Packaging config and icons live in `electron-builder.yml` and `build/`. The packaged app
 keeps the ONNX Runtime WASM assets unpacked from the asar so local voice still works offline.
-Build Windows and macOS artifacts on their target platforms.
+
+`.github/workflows/release.yml` builds all three platforms in parallel: `v*` tags publish a
+GitHub Release (plus the `latest*.yml` update metadata), while a manual run just attaches the
+installers to the workflow run. A tag must match the version in `package.json`, and the workflow
+fails the build if it doesn't. `ci.yml` separately runs typecheck and tests on every push.
 
 ## How it fits together
 

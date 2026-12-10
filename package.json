@@ -5,6 +5,10 @@
   "main": "./out/main/index.js",
   "author": "Ownwords",
   "homepage": "https://ownwords.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/imdouhao/ownwords.git"
+  },
   "desktopName": "Ownwords",
   "license": "MIT",
   "private": true,
