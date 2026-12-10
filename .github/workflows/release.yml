@@ -17,10 +17,10 @@ permissions:
   contents: write
 
 jobs:
-  # GitHub Free gives no macOS runners to private repositories, and a runner
-  # that never appears *cancels* its job, which turns the whole run red. So the
-  # matrix is assembled here instead of being hard-coded: the macOS entry is
-  # only included when a macOS runner is actually available.
+  # The matrix is assembled here rather than hard-coded so the macOS leg can be
+  # left out. It is opt-in: this account does not get macOS runners even with a
+  # public repository — the job is queued and cancelled with zero steps, which
+  # turns the whole run red and skips the release notes with it.
   plan:
     name: Plan matrix
     runs-on: ubuntu-latest
@@ -34,12 +34,11 @@ jobs:
             {"name":"Windows (nsis, x64)","os":"windows-latest","slug":"win","args":"--win --x64"},
             {"name":"Linux (AppImage + deb, x64)","os":"ubuntu-latest","slug":"linux","args":"--linux --x64"}
           ]'
-          if [ '${{ vars.BUILD_MACOS }}' = 'true' ] || [ '${{ github.event.repository.private }}' = 'false' ]; then
-            echo "macOS runner available: including the macOS leg."
+          if [ '${{ vars.BUILD_MACOS }}' = 'true' ]; then
+            echo "BUILD_MACOS=true: including the macOS leg."
             value=$(jq -c --argjson mac "$macos" '{include: (. + [$mac])}' <<<"$base")
           else
-            echo "No macOS runner for a private repo: skipping the macOS leg."
-            echo "Set a BUILD_MACOS=true repository variable to force it."
+            echo "Skipping the macOS leg; set BUILD_MACOS=true once a runner exists."
             # An include list is the matrix shape GitHub accepts from JSON, and
             # jq -c keeps it on one line, which $GITHUB_OUTPUT requires.
             value=$(jq -c '{include: .}' <<<"$base")
@@ -141,7 +140,9 @@ jobs:
   # what got built, and the caveats that come with unsigned binaries.
   finalize:
     name: Release notes
-    if: startsWith(github.ref, 'refs/tags/v')
+    # always(): a single cancelled or failed platform must not leave the
+    # published release with an empty body, which is what needs: alone does.
+    if: always() && startsWith(github.ref, 'refs/tags/v')
     needs: [plan, build]
     runs-on: ubuntu-latest
     steps:
@@ -161,7 +162,9 @@ jobs:
             echo "## What's new in ${GITHUB_REF_NAME}"
             echo
             if [ -n "$prev" ]; then
-              git log --no-merges --pretty='- %s' "$prev..HEAD"
+              # The version-bump commit is not something a reader changed their
+              # build over, so it is not listed as an entry.
+              git log --no-merges --pretty='- %s' "$prev..HEAD" | grep -v '^- Release ' || true
               echo
               echo "Full diff: https://github.com/${GITHUB_REPOSITORY}/compare/${prev}...${GITHUB_REF_NAME}"
             else

@@ -120,9 +120,10 @@ unpacked from the asar so local voice still works offline.
 `.github/workflows/release.yml` builds all three platforms in parallel: `v*` tags publish a GitHub
 Release (plus the `latest*.yml` update metadata), while a manual run just attaches the installers to
 the workflow run. A tag must match the version in `package.json`, and the workflow fails the build
-if it doesn't. A `plan` job assembles the matrix so the macOS leg is simply absent when no macOS
-runner exists — GitHub Free only provides those to public repositories, and a runner that never
-appears cancels its job, which would turn the whole run red otherwise.
+if it doesn't. A `plan` job assembles the matrix so the macOS leg is left out unless a
+`BUILD_MACOS=true` repository variable opts in. It is opt-in because a runner that never appears
+*cancels* its job rather than failing it, which turns the whole run red and skips the release
+notes with it. That happens on accounts without macOS runners, public repository or not.
 
 ## Updates
 
